@@ -91,11 +91,6 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* One stroke for every icon */
-  .lucide {
-    stroke-width: 1.5;
-  }
-
   /* Scrollbar styling */
   ::-webkit-scrollbar {
     width: 6px;
@@ -110,4 +105,9 @@
   ::-webkit-scrollbar-thumb:hover {
     @apply bg-muted-foreground/50;
   }
+}
+
+/* One stroke for every icon. Outside @layer, or Tailwind drops it as unused. */
+.lucide {
+  stroke-width: 1.5;
 }
