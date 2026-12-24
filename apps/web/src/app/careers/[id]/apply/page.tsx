@@ -8,7 +8,7 @@ import * as React from 'react';
 import { DataState } from '@/components/data-state';
 import { PublicPage } from '@/components/layout/public-page';
 import { api, useApi } from '@/lib/api';
-import { label, place, salary } from '@/lib/format';
+import { employer, label, place, salary } from '@/lib/format';
 import type { PublicJob } from '@/lib/types';
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -77,7 +77,7 @@ export default function ApplyPage() {
             <section className="space-y-4">
               <div className="space-y-1">
                 <h1 className="text-4xl font-semibold leading-tight tracking-tight">{job.title}</h1>
-                <p className="text-sm text-muted-foreground">{[job.tenant.name, place(job.location), label(job.workMode), label(job.employmentType), salary(job.salaryRange)].filter(Boolean).join(' • ')}</p>
+                <p className="text-sm text-muted-foreground">{[employer(job.tenant.name), place(job.location), label(job.workMode), label(job.employmentType), salary(job.salaryRange)].filter(Boolean).join(' • ')}</p>
               </div>
               <p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p>
               {job.requirements.length > 0 && (

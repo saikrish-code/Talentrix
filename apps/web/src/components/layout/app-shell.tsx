@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 import { useApi, useCan } from '@/lib/api';
-import { fullName, initials, label } from '@/lib/format';
+import { employer, fullName, initials, label } from '@/lib/format';
 import type { CandidateRow, Dashboard, Job } from '@/lib/types';
 
 const NAV: Array<{ title: string; href: string; icon: typeof Users; needs?: Permission }> = [
@@ -59,7 +59,7 @@ function useBranding() {
     Object.entries(values).forEach(([name, value]) => root.setProperty(name, value));
     return () => Object.keys(values).forEach((name) => root.removeProperty(name));
   }, [accent]);
-  return data?.companyName;
+  return employer(data?.companyName);
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {

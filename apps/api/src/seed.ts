@@ -80,7 +80,7 @@ async function seed(prisma: PrismaClient) {
 
   await prisma.$transaction(
     async (tx) => {
-      const tenant = await tx.tenant.create({ data: { name: 'Acme Corp', slug: SLUG } });
+      const tenant = await tx.tenant.create({ data: { name: 'Talentrix', slug: SLUG } });
       const tenantId = tenant.id;
       const { weights } = readSettings(tenant.settings);
       const user = (name: string, email: string, role: 'ADMIN' | 'RECRUITER' | 'HIRING_MANAGER' | 'INTERVIEWER') =>

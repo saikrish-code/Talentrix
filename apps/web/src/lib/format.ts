@@ -10,6 +10,9 @@ export const fullName = (p: { firstName: string; lastName: string }) => `${p.fir
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('');
 
+/** The company to name beside the logo or a job. The demo company is Talentrix itself, so it needs no label. */
+export const employer = (name: string | undefined) => (name === 'Talentrix' ? undefined : name);
+
 /** In the reader's own time zone, which the text names. */
 export const dateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {

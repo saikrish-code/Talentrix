@@ -8,7 +8,7 @@ import { DataState } from '@/components/data-state';
 import { PublicPage } from '@/components/layout/public-page';
 import { SampleResume } from '@/components/sample-resume';
 import { useApi } from '@/lib/api';
-import { label, place, salary } from '@/lib/format';
+import { employer, label, place, salary } from '@/lib/format';
 import type { PublicJob } from '@/lib/types';
 
 export default function CareersPage() {
@@ -48,7 +48,7 @@ export default function CareersPage() {
                   >
                     <div>
                       <h3 className="text-xl font-semibold leading-tight tracking-tight">{job.title}</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">{job.tenant.name}, {job.department}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{[employer(job.tenant.name), job.department].filter(Boolean).join(', ')}</p>
                     </div>
                     <p className="text-sm">{place(job.location)}<span className="block text-muted-foreground">{label(job.workMode)}</span></p>
                     <p className="text-sm tabular-nums">{salary(job.salaryRange) ?? 'Pay not stated'}<span className="block text-muted-foreground">{label(job.employmentType)}</span></p>
