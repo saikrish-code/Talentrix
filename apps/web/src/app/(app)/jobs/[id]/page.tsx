@@ -43,7 +43,7 @@ export default function JobDetailPage() {
       <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{job.title}</h1>
             <JobStatusBadge status={job.status} />
           </div>
           <p className="text-sm text-muted-foreground">
@@ -126,7 +126,7 @@ export default function JobDetailPage() {
               )}
             </CardHeader>
             <CardContent className="flex flex-wrap gap-1.5">
-              {a.candidate.skills.slice(0, 10).map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
+              {a.candidate.skills.slice(0, 10).map((s) => <Badge key={s} variant={job.skills.some((x) => x.toLowerCase() === s.toLowerCase()) ? 'marker' : 'secondary'}>{s}</Badge>)}
             </CardContent>
           </Card>
         ))}

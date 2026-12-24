@@ -79,7 +79,7 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
       <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{label(interview.type)}, round {interview.round}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{label(interview.type)}, round {interview.round}</h1>
             <InterviewStatusBadge interview={interview} />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

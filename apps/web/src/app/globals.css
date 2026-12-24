@@ -8,10 +8,12 @@
    ============================================================ */
 
 @layer base {
-  :root {
+  /* .paper brings the light values back inside an .ink area */
+  :root,
+  .paper {
     /* Background / foreground */
     --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
+    --foreground: 236 34% 11%;
 
     /* Card */
     --card: 0 0% 100%;
@@ -26,15 +28,15 @@
     --primary-foreground: 0 0% 98%;
 
     /* Secondary */
-    --secondary: 220 14.3% 95.9%;
+    --secondary: 228 18% 92.5%;
     --secondary-foreground: 220.9 39.3% 11%;
 
     /* Muted */
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 9% 41%;
+    --muted: 228 18% 92.5%;
+    --muted-foreground: 232 10% 39%;
 
     /* Accent */
-    --accent: 220 14.3% 95.9%;
+    --accent: 228 18% 92.5%;
     --accent-foreground: 220.9 39.3% 11%;
 
     /* Destructive */
@@ -42,12 +44,43 @@
     --destructive-foreground: 210 20% 98%;
 
     /* Border / input / ring */
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
+    --border: 228 16% 88%;
+    --input: 228 16% 86%;
     --ring: 243 75% 59%;
+
+    /* Page behind the cards */
+    --canvas: 228 20% 96.5%;
+
+    /* Highlighter: marks the evidence behind a match score, nothing else */
+    --marker: 52 100% 66%;
+    --marker-foreground: 236 34% 11%;
 
     /* Border radius */
     --radius: 0.5rem;
+  }
+
+  /* The dark frame: sidebar, public header, pipeline */
+  .ink {
+    --background: 236 32% 11%;
+    --foreground: 230 20% 96%;
+    --card: 236 32% 11%;
+    --card-foreground: 230 20% 96%;
+    --primary: 238 92% 79%;
+    --primary-foreground: 236 34% 11%;
+    --secondary: 236 24% 19%;
+    --secondary-foreground: 230 20% 96%;
+    --muted: 236 24% 19%;
+    --muted-foreground: 232 14% 71%;
+    --accent: 236 24% 19%;
+    --accent-foreground: 230 20% 96%;
+    --border: 236 20% 23%;
+    --input: 236 20% 28%;
+    --ring: 238 92% 79%;
+  }
+
+  .ink,
+  .paper {
+    @apply bg-background text-foreground;
   }
 
   .dark {
@@ -89,6 +122,12 @@
     font-feature-settings: 'rlig' 1, 'calt' 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
   }
 
   /* Scrollbar styling */

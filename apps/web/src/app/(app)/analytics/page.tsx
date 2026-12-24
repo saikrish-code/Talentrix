@@ -3,7 +3,7 @@
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@talentrix/ui';
 import * as React from 'react';
 import { DataState } from '@/components/data-state';
-import { StatCard } from '@/components/stat-card';
+import { StatRow } from '@/components/stat-card';
 import { api, useAction, useApi } from '@/lib/api';
 import type { Summary } from '@/lib/types';
 
@@ -54,9 +54,7 @@ export default function AnalyticsPage() {
         <CardContent><p className="whitespace-pre-line text-sm leading-relaxed">{insight ?? s.insight}</p></CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((x) => <StatCard key={x.title} {...x} />)}
-      </div>
+      <StatRow stats={stats} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

@@ -76,7 +76,7 @@ export default function ApplyPage() {
           <>
             <section className="space-y-4">
               <div className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+                <h1 className="text-4xl font-semibold leading-tight tracking-tight">{job.title}</h1>
                 <p className="text-sm text-muted-foreground">{[job.tenant.name, place(job.location), label(job.workMode), label(job.employmentType), salary(job.salaryRange)].filter(Boolean).join(' • ')}</p>
               </div>
               <p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p>

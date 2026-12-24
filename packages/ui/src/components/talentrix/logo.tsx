@@ -14,7 +14,7 @@ export function Logo({ size = 'md', className, ...props }: LogoProps) {
 
   return (
     <div
-      className={cn('flex items-center font-semibold select-none', sizeClasses[size], className)}
+      className={cn('flex items-center select-none font-display font-semibold', sizeClasses[size], className)}
       {...props}
     >
       <span className="text-foreground">Talent</span>

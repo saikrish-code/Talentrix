@@ -46,6 +46,11 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        canvas: 'hsl(var(--canvas))',
+        marker: {
+          DEFAULT: 'hsl(var(--marker))',
+          foreground: 'hsl(var(--marker-foreground))',
+        },
         // Talentrix brand tokens
         brand: {
           50:  '#eef2ff',
@@ -68,6 +73,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         'accordion-down': {

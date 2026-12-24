@@ -1,11 +1,12 @@
 'use client';
 
-import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input, Label, Logo } from '@talentrix/ui';
+import { Button, Input, Label, Logo } from '@talentrix/ui';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
+import { SampleResume } from '@/components/sample-resume';
 
 const DEMO = [
   { role: 'Admin', email: 'admin@talentrix.io' },
@@ -54,13 +55,13 @@ function LoginForm() {
   };
 
   return (
-    <Card className="border shadow-sm">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-xl">Sign in to your account</CardTitle>
-        <CardDescription>Enter your work email and password</CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
+    <div>
+      <div className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
+        <p className="text-sm text-muted-foreground">Enter your work email and password</p>
+      </div>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        <div className="space-y-4">
           {error && (
             <div role="alert" className="rounded-md bg-destructive/10 p-3 text-sm font-medium text-destructive">{error}</div>
           )}
@@ -78,13 +79,13 @@ function LoginForm() {
               <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9" required />
             </div>
           </div>
-        </CardContent>
-        <CardFooter className="flex flex-col items-stretch space-y-4">
+        </div>
+        <div className="space-y-6">
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in' : 'Sign in'}
             {!loading && <ArrowRight />}
           </Button>
-          <div className="space-y-2 border-t pt-4">
+          <div className="space-y-3 border-t pt-6">
             <p className="text-xs text-muted-foreground">
               This is a public demo. Pick a role to try, then sign in. Do not enter real candidate data.
             </p>
@@ -105,27 +106,33 @@ function LoginForm() {
               ))}
             </div>
           </div>
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center space-y-2 text-center">
-          <Logo size="lg" />
-          <p className="text-sm text-muted-foreground">Recruitment platform</p>
+    <div className="flex min-h-screen flex-col bg-background lg:grid lg:grid-cols-[1.1fr_1fr]">
+      <aside className="ink flex flex-col justify-between gap-12 overflow-hidden px-6 py-8 lg:h-screen lg:px-16 lg:pb-0 lg:pt-12">
+        <Logo size="lg" />
+        <div className="space-y-4">
+          <p className="max-w-lg font-display text-3xl font-semibold leading-tight tracking-tight lg:text-5xl">Every match score shows its evidence</p>
+          <p className="max-w-md leading-relaxed text-muted-foreground">Talentrix marks what it found in the resume. Your team makes the decision.</p>
         </div>
-        <React.Suspense>
-          <LoginForm />
-        </React.Suspense>
-        <p className="text-center text-sm text-muted-foreground">
-          Looking for a job? <Link href="/careers" className="text-primary hover:underline">See open positions</Link>
-        </p>
-      </div>
+        <SampleResume className="-mb-24 hidden max-w-xl lg:block" />
+      </aside>
+      <main className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm space-y-8">
+          <React.Suspense>
+            <LoginForm />
+          </React.Suspense>
+          <p className="text-sm text-muted-foreground">
+            Looking for a job? <Link href="/careers" className="text-primary hover:underline">See open jobs</Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

@@ -7,12 +7,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import * as React from 'react';
 import { DataState } from '@/components/data-state';
+import { Marked } from '@/components/marked';
 import { MatchBadge } from '@/components/match-badge';
 import { ResumeViewer } from '@/components/resume-viewer';
 import { ScheduleDialog } from '@/components/schedule-dialog';
 import { api, useAction, useApi, useCan } from '@/lib/api';
 import { date, dateTime, fullName, initials, label } from '@/lib/format';
-import type { Candidate, Decision } from '@/lib/types';
+import type { Candidate, Decision, Job } from '@/lib/types';
 
 const DECISIONS: Array<{ value: Decision; text: string; icon: typeof ThumbsUp }> = [
   { value: 'RECOMMEND', text: 'Recommend', icon: ThumbsUp },
@@ -46,12 +47,15 @@ export default function CandidateProfilePage() {
   const { data: c, error, mutate } = useApi<Candidate>(`/candidates/${params.id}`);
   const [applicationId, setApplicationId] = React.useState('');
   const [scheduling, setScheduling] = React.useState(false);
+  const application = c?.applications.find((a) => a.id === applicationId) ?? c?.applications[0];
+  const { data: job } = useApi<Job>(application && can('jobs:read') ? `/jobs/${application.job.id}` : null);
   if (!c) return <DataState error={error} retry={() => void mutate()} />;
 
-  const application = c.applications.find((a) => a.id === applicationId) ?? c.applications[0];
   const prescreen = application?.prescreenSummary;
   const panel = application?.panelSummary;
   const breakdown = application?.matchScoreBreakdown;
+  const wanted = new Set(job?.skills.map((s) => s.toLowerCase()));
+  const isWanted = (skill: string) => wanted.has(skill.toLowerCase());
 
   const change = (path: string, body: unknown, done: string) =>
     void run(async () => {
@@ -66,7 +70,7 @@ export default function CandidateProfilePage() {
           <Avatar className="h-14 w-14"><AvatarFallback className="text-lg">{initials(fullName(c))}</AvatarFallback></Avatar>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{fullName(c)}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{fullName(c)}</h1>
               {application && <MatchBadge score={application.matchScore} />}
               {application && <StatusBadge status={application.status} />}
             </div>
@@ -138,7 +142,22 @@ export default function CandidateProfilePage() {
                 <CardTitle>First review for {application.job.title}</CardTitle>
                 <CardDescription>A suggestion from the resume. A person makes the decision.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-5">
+                {breakdown && (
+                  <div className="flex flex-col gap-5 border-y py-5 sm:flex-row sm:items-start">
+                    <p className="shrink-0 font-display text-5xl font-semibold tracking-tight">
+                      {breakdown.overallScore >= 75 ? <Marked>{breakdown.overallScore}%</Marked> : `${breakdown.overallScore}%`}
+                    </p>
+                    <div className="min-w-0 flex-1 space-y-3">
+                      <p className="text-sm leading-relaxed">{breakdown.rationale}</p>
+                      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                        {[['Skills', breakdown.skillsMatch], ['Experience', breakdown.experienceMatch], ['Seniority', breakdown.seniorityMatch]].map(([name, value]) => (
+                          <div key={name} className="flex gap-2"><dt className="text-muted-foreground">{name}</dt><dd className="font-medium tabular-nums">{value}%</dd></div>
+                        ))}
+                      </dl>
+                    </div>
+                  </div>
+                )}
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
                   {[
                     { name: 'Availability', value: prescreen.availability, icon: Clock },
@@ -155,12 +174,6 @@ export default function CandidateProfilePage() {
                 </div>
                 <Points title="Strengths" items={prescreen.keyStrengths} good />
                 <Points title="Concerns" items={prescreen.concerns} />
-                {breakdown && (
-                  <div className="space-y-2">
-                    <p className={heading}>Why {breakdown.overallScore}%</p>
-                    <p className="text-sm text-muted-foreground">{breakdown.rationale}</p>
-                  </div>
-                )}
                 <div className="space-y-2 border-t pt-4">
                   <p className="flex items-center gap-2 text-sm font-medium">
                     {!application.recruiterDecision && <WaitingDot />}
@@ -195,9 +208,10 @@ export default function CandidateProfilePage() {
               <div className="space-y-2">
                 <h3 className={heading}>Skills</h3>
                 <div className="flex flex-wrap gap-1.5">
-                  {c.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}
+                  {c.skills.map((s) => <Badge key={s} variant={isWanted(s) ? 'marker' : 'secondary'}>{s}</Badge>)}
                   {!c.skills.length && <p className="text-sm text-muted-foreground">No known skills found. Please read the resume.</p>}
                 </div>
+                {c.skills.some(isWanted) && <p className="text-xs text-muted-foreground">Highlighted skills are ones the job asks for</p>}
               </div>
               {!!c.parsedResume?.experience.length && (
                 <div className="space-y-3">

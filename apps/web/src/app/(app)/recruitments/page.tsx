@@ -74,7 +74,7 @@ export default function PipelinePage() {
             <section
               key={status}
               aria-label={label(status)}
-              className={cn('flex w-72 shrink-0 flex-col rounded-lg border bg-muted/40 p-3', over === status && 'border-primary bg-primary/5')}
+              className={cn('flex w-72 shrink-0 flex-col rounded-lg border bg-secondary p-3', over === status && 'border-primary bg-primary/5')}
               onDragOver={(e) => {
                 if (!movable) return;
                 e.preventDefault();
@@ -120,7 +120,7 @@ export default function PipelinePage() {
                         )}
                         <Avatar className="h-7 w-7"><AvatarFallback className="text-[11px]">{initials(name)}</AvatarFallback></Avatar>
                         <Link href={`/candidates/${card.candidate.id}`} draggable={false} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">{name}</Link>
-                        {card.matchScore !== null && <span className={cn('text-xs font-medium tabular-nums', card.matchScore >= 75 ? 'text-emerald-800 dark:text-emerald-300' : 'text-muted-foreground')}>{card.matchScore}%</span>}
+                        {card.matchScore !== null && <span className={cn('rounded-sm px-1 text-xs font-medium tabular-nums', card.matchScore >= 75 ? 'bg-marker text-marker-foreground' : 'text-muted-foreground')}>{card.matchScore}%</span>}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">{card.job.title}</p>
                       <div className={cn('flex items-center gap-2 text-xs', stuck ? 'font-medium' : 'text-muted-foreground')}>

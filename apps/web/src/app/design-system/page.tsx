@@ -52,7 +52,7 @@ import { UserRole, ApplicationStatus } from '@talentrix/shared-types';
 import Link from 'next/link';
 import { Calendar, Mail, MoreHorizontal, Search, Users } from 'lucide-react';
 import { MatchBadge } from '@/components/match-badge';
-import { StatCard } from '@/components/stat-card';
+import { StatRow } from '@/components/stat-card';
 
 interface CandidateRow {
   id: string;
@@ -84,9 +84,9 @@ export default function DesignSystemPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-screen bg-canvas text-foreground pb-20">
       {/* Header bar with Logo */}
-      <header className="sticky top-0 z-40 border-b bg-background">
+      <header className="ink sticky top-0 z-40">
         <div className="container flex h-16 items-center justify-between px-6">
           <div className="flex items-center gap-6">
             <Logo size="lg" />
@@ -108,7 +108,7 @@ export default function DesignSystemPage() {
         <section className="space-y-3">
           <h1 className="text-2xl font-semibold tracking-tight">Talentrix design system</h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            The parts every Talentrix screen is built from. Surfaces stay neutral, so the resumes and scores carry the page. Indigo marks the main action, and the dot from the wordmark marks what waits for your team. Names and figures on this page are samples.
+            The parts every Talentrix screen is built from. The frame is dark ink and the work lies on it like paper. Indigo marks the main action, yellow marks the evidence behind a match score, and the dot from the wordmark marks what waits for your team. Names and figures on this page are samples.
           </p>
         </section>
 
@@ -143,11 +143,11 @@ export default function DesignSystemPage() {
           </div>
 
           <div className="space-y-2 pt-4">
-            <h3 className="text-sm font-medium text-muted-foreground">Type scale, Inter</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Titles in Schibsted Grotesk, text in Inter</h3>
             <div className="space-y-3 rounded-lg border bg-card p-6">
-              <div className="text-2xl font-semibold tracking-tight">24 px, page title</div>
-              <div className="text-lg font-semibold">18 px, section title</div>
-              <div className="text-base font-semibold">16 px, card title</div>
+              <div className="font-display text-3xl font-semibold tracking-tight">30 px, page title</div>
+              <div className="font-display text-lg font-semibold">18 px, section title</div>
+              <div className="font-display text-base font-semibold">16 px, card title</div>
               <div className="text-sm">14 px, text and tables</div>
               <div className="text-xs text-muted-foreground">12 px, captions and tags</div>
             </div>
@@ -157,7 +157,15 @@ export default function DesignSystemPage() {
         {/* 2. Color Palette & Status Semantics */}
         <section className="space-y-4">
           <h2 className="border-b pb-2 text-lg font-semibold">Color</h2>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2 rounded-lg border bg-background p-4">
+              <div className="ink flex h-10 items-center justify-center rounded text-xs font-medium">Ink</div>
+              <p className="text-xs text-muted-foreground">The frame around the work</p>
+            </div>
+            <div className="space-y-2 rounded-lg border bg-background p-4">
+              <div className="flex h-10 items-center justify-center rounded bg-marker text-xs font-medium text-marker-foreground">Highlighter</div>
+              <p className="text-xs text-muted-foreground">Evidence behind a match score</p>
+            </div>
             <div className="p-4 rounded-lg border bg-background space-y-2">
               <div className="h-10 rounded bg-primary flex items-center justify-center text-primary-foreground text-xs font-medium">Primary</div>
               <p className="text-xs text-muted-foreground">Indigo, for the main action and the selection</p>
@@ -274,11 +282,13 @@ export default function DesignSystemPage() {
         {/* 5. Cards & Data Display */}
         <section className="space-y-4">
           <h2 className="border-b pb-2 text-lg font-semibold">Cards and figures</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <StatCard title="Open jobs" value={4} note="Shown on the career page" />
-            <StatCard title="Average time to hire" value="21 days" note="From application to hire" />
-            <StatCard title="Suggestions accepted" value={null} empty="No decisions yet" note="0 recruiter decisions" />
-          </div>
+          <StatRow
+            stats={[
+              { title: 'Open jobs', value: 4, note: 'Shown on the career page' },
+              { title: 'Average time to hire', value: '21 days', note: 'From application to hire' },
+              { title: 'Suggestions accepted', value: null, empty: 'No decisions yet', note: '0 recruiter decisions' },
+            ]}
+          />
         </section>
 
         {/* 6. Progress and the waiting dot */}

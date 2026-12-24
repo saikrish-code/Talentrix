@@ -4,7 +4,8 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Data
 import Link from 'next/link';
 import { DataState } from '@/components/data-state';
 import { MatchBadge } from '@/components/match-badge';
-import { StatCard } from '@/components/stat-card';
+import { PipelineStrip } from '@/components/pipeline-strip';
+import { StatRow } from '@/components/stat-card';
 import { useApi, useCan } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import type { Dashboard, PipelineCard } from '@/lib/types';
@@ -34,12 +35,12 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <PageHeader className="border-b pb-4" title="Dashboard" description="Open jobs, active candidates and what needs attention" />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => <StatCard key={s.title} {...s} />)}
-      </div>
+      <StatRow stats={stats} />
+
+      {applications && <PipelineStrip cards={active} linked={can('applications:update')} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2">
+        <Card className={early.length ? 'min-w-0 lg:col-span-2' : 'min-w-0 lg:col-span-3'}>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="space-y-1.5">
               <CardTitle>Active applications</CardTitle>
@@ -71,10 +72,11 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
+        {early.length > 0 && (
         <Card className="self-start">
           <CardHeader>
             <div className="flex items-center gap-2">
-              {early.length > 0 && <WaitingDot />}
+              <WaitingDot />
               <CardTitle>Worth a look</CardTitle>
             </div>
             <CardDescription>Strong matches that are still waiting for review</CardDescription>
@@ -86,9 +88,9 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground">{a.matchScore}% match for {a.job.title}</p>
               </Link>
             ))}
-            {!early.length && <p className="text-sm text-muted-foreground">No strong matches are waiting</p>}
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );

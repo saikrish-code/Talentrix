@@ -93,18 +93,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const logOut = () => void signOut({ callbackUrl: '/auth/login' });
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen bg-canvas text-foreground">
       {menuOpen && (
         <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setMenuOpen(false)} />
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r bg-card transition-transform md:sticky md:top-0 md:z-30 md:visible md:translate-x-0',
+          'ink fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col transition-transform md:sticky md:top-0 md:z-30 md:visible md:translate-x-0',
           menuOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
           collapsed && 'md:w-16'
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b px-4">
+        <div className="flex h-16 items-center justify-between px-4">
           <div className={cn('min-w-0', collapsed && 'md:hidden')}>
             <Logo size="md" />
             {company && <p className="truncate text-xs text-muted-foreground">{company}</p>}
@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-background px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-canvas px-4 sm:px-6">
           <Button variant="ghost" size="sm" className="h-9 w-9 p-0 md:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu />
           </Button>
@@ -206,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-8">{children}</main>
       </div>
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} nav={nav} />
