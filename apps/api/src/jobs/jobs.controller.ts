@@ -1,88 +1,112 @@
-﻿import { Controller, Get, Post, Put, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { EmploymentType, JobStatus, SeniorityLevel, WorkMode } from '@prisma/client';
+import { z } from 'zod';
+import { Allow, type AuthUser, CurrentUser, Public } from '../common/auth';
+import { ZodPipe } from '../common/zod.pipe';
 import { JobsService } from './jobs.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { Public } from '../auth/decorators/public.decorator';
-import { JobStatus } from '@talentrix/shared-types';
-import type { CreateJobDto, UpdateJobDto, JobFilters } from '@talentrix/shared-types';
+
+const items = z.array(z.string().trim().min(1).max(300)).max(30);
+const money = z.number().int().min(0).max(1_000_000_000);
+
+const jobSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  department: z.string().trim().min(1).max(100),
+  location: z.object({ city: z.string().trim().max(100), country: z.string().trim().min(1).max(100) }),
+  workMode: z.nativeEnum(WorkMode),
+  employmentType: z.nativeEnum(EmploymentType),
+  seniority: z.nativeEnum(SeniorityLevel),
+  description: z.string().trim().min(1).max(20_000),
+  requirements: items.default([]),
+  skills: items.default([]),
+  salaryRange: z
+    .object({ min: money, max: money, currency: z.string().length(3) })
+    .refine((s) => s.max >= s.min, 'The highest salary must be at least the lowest.')
+    .nullable()
+    .default(null),
+  openings: z.number().int().min(1).max(1000).default(1),
+});
+export type JobInput = z.infer<typeof jobSchema>;
+
+const statusSchema = z.object({ status: z.nativeEnum(JobStatus) });
+const draftSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  department: z.string().trim().max(100).default(''),
+  seniority: z.nativeEnum(SeniorityLevel),
+  skills: items.default([]),
+});
 
 @ApiTags('jobs')
-@Controller({ path: 'jobs', version: '1' })
+@ApiBearerAuth()
+@Controller('jobs')
 export class JobsController {
-  constructor(private readonly jobsService: JobsService) {}
+  constructor(private readonly jobs: JobsService) {}
 
   @Public()
   @Get('public')
-  @ApiOperation({ summary: 'Get public job listings' })
   findPublic() {
-    return this.jobsService.findPublic();
+    return this.jobs.findPublic();
   }
 
   @Public()
   @Get('public/:id')
-  @ApiOperation({ summary: 'Get single public job listing' })
   findPublicOne(@Param('id') id: string) {
-    return this.jobsService.findOne(id);
+    return this.jobs.findPublicOne(id);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @Get()
-  @ApiOperation({ summary: 'List all jobs (internal)' })
-  @ApiQuery({ name: 'status', required: false, enum: JobStatus })
-  @ApiQuery({ name: 'department', required: false, type: String })
-  @ApiQuery({ name: 'search', required: false, type: String })
-  findAll(
-    @Query('status') status?: JobStatus,
-    @Query('department') department?: string,
-    @Query('search') search?: string,
-    @Query('tenantId') tenantId?: string
-  ) {
-    const filters: JobFilters = {
-      ...(status ? { status } : {}),
-      ...(department ? { department } : {}),
-      ...(search ? { search } : {}),
-    };
-    return this.jobsService.findAll(filters, tenantId);
+  @Allow('jobs:read')
+  findAll(@CurrentUser() user: AuthUser) {
+    return this.jobs.findAll(user.tenantId);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @Get(':id/shortlist')
-  @ApiOperation({ summary: 'Get AI Shortlist of candidates ranked by pgvector cosine similarity + LLM scoring' })
-  getShortlist(@Param('id') id: string) {
-    return this.jobsService.getShortlist(id);
+  @Post('draft')
+  @Allow('ai:jd_generate')
+  draft(@Body(new ZodPipe(draftSchema)) dto: z.infer<typeof draftSchema>) {
+    return this.jobs.draftDescription(dto);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @Get(':id')
-  @ApiOperation({ summary: 'Get job by ID' })
-  findOne(@Param('id') id: string) {
-    return this.jobsService.findOne(id);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @Post()
-  @ApiOperation({ summary: 'Create a new job requisition' })
-  create(@Body() dto: CreateJobDto, @Query('tenantId') tenantId: string) {
-    return this.jobsService.create(dto, tenantId);
+  @Allow('jobs:create')
+  create(@CurrentUser() user: AuthUser, @Body(new ZodPipe(jobSchema)) dto: JobInput) {
+    return this.jobs.create(user, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @Get(':id')
+  @Allow('jobs:read')
+  findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.jobs.findOne(user.tenantId, id);
+  }
+
+  @Get(':id/shortlist')
+  @Allow('applications:read')
+  shortlist(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.jobs.shortlist(user.tenantId, id);
+  }
+
+  @Post(':id/rescore')
+  @Allow('ai:match_score')
+  rescore(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.jobs.rescore(user, id);
+  }
+
   @Put(':id')
-  @ApiOperation({ summary: 'Update job requisition' })
-  update(@Param('id') id: string, @Body() dto: UpdateJobDto) {
-    return this.jobsService.update(id, dto);
+  @Allow('jobs:update')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodPipe(jobSchema)) dto: JobInput
+  ) {
+    return this.jobs.update(user, id, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @Put(':id/status')
-  @ApiOperation({ summary: 'Update job status' })
-  updateStatus(@Param('id') id: string, @Body('status') status: JobStatus) {
-    return this.jobsService.updateStatus(id, status);
+  @Allow('jobs:update')
+  updateStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodPipe(statusSchema)) dto: z.infer<typeof statusSchema>
+  ) {
+    return this.jobs.updateStatus(user, id, dto.status);
   }
 }

@@ -2,7 +2,7 @@
   "name": "talentrix",
   "version": "0.1.0",
   "private": true,
-  "description": "Enterprise AI Recruitment Platform",
+  "description": "Recruitment platform: job posts, applications, interviews and hiring decisions",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -15,10 +15,12 @@
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\" --ignore-path .gitignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\" --ignore-path .gitignore",
-    "clean": "turbo run clean && rm -rf node_modules",
-    "db:generate": "turbo run db:generate",
-    "db:migrate": "turbo run db:migrate",
-    "db:studio": "cd apps/api && npx prisma studio"
+    "clean": "turbo run clean && node -e \"for (const d of ['node_modules']) require('fs').rmSync(d, { recursive: true, force: true })\"",
+    "db:generate": "npm run db:generate -w @talentrix/api",
+    "db:migrate": "npm run db:migrate -w @talentrix/api",
+    "db:studio": "npm run db:studio -w @talentrix/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy -w @talentrix/api",
+    "db:seed": "npm run db:seed -w @talentrix/api"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
@@ -31,5 +33,18 @@
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
-  "packageManager": "npm@10.9.2"
+  "packageManager": "npm@10.9.2",
+  "overrides": {
+    "multer": "^2.5.0",
+    "body-parser": "^1.20.9",
+    "lodash": "^4.18.1",
+    "js-yaml": "^4.3.2",
+    "next": {
+      "postcss": "^8.5.35"
+    },
+    "openai": {
+      "zod": "^4.6.6"
+    },
+    "qs": "^6.16.3"
+  }
 }

@@ -1,165 +1,195 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { type Job, type JobStatus, Prisma } from '@prisma/client';
+import { AiService } from '../ai/ai.service';
+import { MatchingService } from '../ai/matching.service';
+import { AuditService } from '../common/audit.service';
+import type { AuthUser } from '../common/auth';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiServicesService } from '../ai-services/ai-services.service';
-import { JobStatus as PrismaJobStatus } from '@prisma/client';
-import { JobStatus } from '@talentrix/shared-types';
-import type { CreateJobDto, UpdateJobDto, JobFilters } from '@talentrix/shared-types';
+import { readSettings } from '../settings/tenant-settings';
+import type { JobInput } from './jobs.controller';
+
+const publicFields = {
+  id: true, title: true, department: true, location: true, workMode: true, employmentType: true,
+  seniority: true, description: true, requirements: true, skills: true, salaryRange: true,
+  publishedAt: true, tenant: { select: { name: true } },
+} satisfies Prisma.JobSelect;
+
+const RESCORE_LIMIT = 20;
 
 @Injectable()
 export class JobsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly aiServices: AiServicesService
+    private readonly ai: AiService,
+    private readonly matching: MatchingService,
+    private readonly audit: AuditService
   ) {}
 
-  async create(dto: CreateJobDto, tenantId: string) {
-    const embeddingText = `${dto.title}\nDepartment: ${dto.department}\nDescription: ${dto.description}\nSkills: ${(dto.skills ?? []).join(', ')}`;
-    let embeddingVector: number[] = [];
-
-    try {
-      const res = await this.aiServices.embed({ input: embeddingText });
-      embeddingVector = res.embeddings[0] ?? [];
-    } catch {
-      embeddingVector = new Array(1536).fill(0);
-    }
-
-    const job = await this.prisma.job.create({
-      data: {
-        title: dto.title,
-        department: dto.department,
-        location: dto.location as any,
-        workMode: dto.workMode as any,
-        employmentType: dto.employmentType as any,
-        seniority: dto.seniority as any,
-        status: PrismaJobStatus.DRAFT,
-        description: dto.description,
-        requirements: dto.requirements ?? [],
-        niceToHave: dto.niceToHave ?? [],
-        skills: dto.skills ?? [],
-        salaryRange: dto.salaryRange as any,
-        openings: dto.openings ?? 1,
-        hiringManagerId: dto.hiringManagerId,
-        recruiterId: dto.recruiterId ?? null,
-        tenantId,
-      },
-    });
-
-    if (embeddingVector.length === 1536) {
-      const vectorStr = `[${embeddingVector.join(',')}]`;
-      await this.prisma.$executeRaw`
-        UPDATE jobs SET embedding = ${vectorStr}::vector WHERE id = ${job.id}
-      `;
-    }
-
-    return job;
-  }
-
-  async findAll(filters: JobFilters, tenantId?: string) {
-    const where: any = {};
-    if (tenantId) where.tenantId = tenantId;
-    if (filters.status) where.status = filters.status as any;
-    if (filters.department) where.department = filters.department;
-    if (filters.workMode) where.workMode = filters.workMode as any;
-    if (filters.search) {
-      where.OR = [
-        { title: { contains: filters.search, mode: 'insensitive' } },
-        { department: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
+  findPublic() {
     return this.prisma.job.findMany({
-      where,
-      include: { hiringManager: true, recruiter: true },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
-  async findPublic() {
-    return this.prisma.job.findMany({
-      where: { status: PrismaJobStatus.OPEN },
-      select: {
-        id: true,
-        title: true,
-        department: true,
-        location: true,
-        workMode: true,
-        employmentType: true,
-        seniority: true,
-        description: true,
-        requirements: true,
-        skills: true,
-        salaryRange: true,
-        publishedAt: true,
-      },
+      where: { status: 'OPEN' },
+      select: publicFields,
       orderBy: { publishedAt: 'desc' },
     });
   }
 
-  async findOne(id: string) {
-    const job = await this.prisma.job.findUnique({
-      where: { id },
-      include: { hiringManager: true, recruiter: true },
+  async findPublicOne(id: string) {
+    const job = await this.prisma.job.findFirst({
+      where: { id, status: 'OPEN' },
+      select: publicFields,
     });
-    if (!job) throw new NotFoundException(`Job with ID ${id} not found`);
+    if (!job) throw new NotFoundException('This job is no longer open.');
     return job;
   }
 
-  async getShortlist(jobId: string) {
-    await this.findOne(jobId);
-    return this.aiServices.getShortlistForJob(jobId);
+  findAll(tenantId: string) {
+    return this.prisma.job.findMany({
+      where: { tenantId },
+      include: { _count: { select: { applications: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
-  async update(id: string, dto: UpdateJobDto) {
-    await this.findOne(id);
-
-    const updateData: any = {};
-    if (dto.title !== undefined) updateData.title = dto.title;
-    if (dto.department !== undefined) updateData.department = dto.department;
-    if (dto.location !== undefined) updateData.location = dto.location;
-    if (dto.workMode !== undefined) updateData.workMode = dto.workMode;
-    if (dto.employmentType !== undefined) updateData.employmentType = dto.employmentType;
-    if (dto.seniority !== undefined) updateData.seniority = dto.seniority;
-    if (dto.status !== undefined) updateData.status = dto.status;
-    if (dto.description !== undefined) updateData.description = dto.description;
-    if (dto.requirements !== undefined) updateData.requirements = dto.requirements;
-    if (dto.niceToHave !== undefined) updateData.niceToHave = dto.niceToHave;
-    if (dto.skills !== undefined) updateData.skills = dto.skills;
-    if (dto.salaryRange !== undefined) updateData.salaryRange = dto.salaryRange;
-    if (dto.openings !== undefined) updateData.openings = dto.openings;
-    if (dto.recruiterId !== undefined) updateData.recruiterId = dto.recruiterId;
-
-    const job = await this.prisma.job.update({
-      where: { id },
-      data: updateData,
+  async findOne(tenantId: string, id: string) {
+    const job = await this.prisma.job.findFirst({
+      where: { id, tenantId },
+      include: { hiringManager: { select: { id: true, name: true } } },
     });
+    if (!job) throw new NotFoundException('Job not found.');
+    return job;
+  }
 
-    if (dto.description || dto.title || dto.skills) {
-      const embeddingText = `${job.title}\nDepartment: ${job.department}\nDescription: ${job.description}\nSkills: ${job.skills.join(', ')}`;
-      try {
-        const res = await this.aiServices.embed({ input: embeddingText });
-        const vectorStr = `[${(res.embeddings[0] ?? []).join(',')}]`;
-        if (vectorStr.length > 10) {
-          await this.prisma.$executeRaw`
-            UPDATE jobs SET embedding = ${vectorStr}::vector WHERE id = ${job.id}
-          `;
-        }
-      } catch {
-        // Fallback in dev
-      }
+  async create(user: AuthUser, dto: JobInput) {
+    const job = await this.prisma.job.create({
+      data: { ...this.toData(dto), tenantId: user.tenantId, hiringManagerId: user.id },
+    });
+    await this.saveEmbedding(job);
+    await this.audit.record(user, 'Created job', { subject: job.title });
+    return job;
+  }
+
+  async update(user: AuthUser, id: string, dto: JobInput) {
+    await this.findOne(user.tenantId, id);
+    const job = await this.prisma.job.update({ where: { id }, data: this.toData(dto) });
+    await this.saveEmbedding(job);
+    await this.audit.record(user, 'Edited job', { subject: job.title });
+    return job;
+  }
+
+  async updateStatus(user: AuthUser, id: string, status: JobStatus) {
+    const job = await this.findOne(user.tenantId, id);
+    const updated = await this.prisma.job.update({
+      where: { id },
+      data: {
+        status,
+        ...(status === 'OPEN' ? { publishedAt: job.publishedAt ?? new Date(), closedAt: null } : {}),
+        ...(status === 'CLOSED' ? { closedAt: new Date() } : {}),
+      },
+    });
+    await this.audit.record(user, `Set job to ${status}`, { subject: job.title });
+    return updated;
+  }
+
+  async draftDescription(input: { title: string; department: string; seniority: string; skills: string[] }) {
+    const out = await this.ai.json(
+      `You write clear, specific job descriptions. Use this shape: {"description": string, "requirements": string[], "skills": string[]}. The description is 2-3 short paragraphs of plain text. Give 4-6 requirements and 5-8 short skill names. Do not invent company facts, pay or benefits.`,
+      input
+    );
+    const strings = (value: unknown) =>
+      Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').map((v) => v.slice(0, 300)).slice(0, 10) : [];
+    if (out && typeof out['description'] === 'string') {
+      return {
+        description: out['description'].slice(0, 20_000),
+        requirements: strings(out['requirements']),
+        skills: strings(out['skills']),
+        method: 'ai',
+      };
     }
-
-    return job;
+    const skills = input.skills.join(', ');
+    return {
+      description: `We are looking for a ${input.title}${input.department ? ` to join our ${input.department} team` : ''}. You will own work from the first idea to the result, and work closely with the people who use it.${skills ? `\n\nYou will work with ${skills}.` : ''}`,
+      requirements: input.skills.map((skill) => `Practical experience with ${skill}`),
+      skills: input.skills,
+      method: 'rules',
+    };
   }
 
-  async updateStatus(id: string, status: JobStatus) {
-    await this.findOne(id);
-    const data: any = { status };
-    if (status === JobStatus.OPEN) data.publishedAt = new Date();
-    if (status === JobStatus.CLOSED) data.closedAt = new Date();
+  /** People who applied, best score first, then similar people who have not applied. */
+  async shortlist(tenantId: string, jobId: string) {
+    const job = await this.findOne(tenantId, jobId);
+    const [applicants, similar] = await Promise.all([
+      this.prisma.application.findMany({
+        where: { jobId, tenantId },
+        include: {
+          candidate: {
+            select: { id: true, firstName: true, lastName: true, currentTitle: true, currentCompany: true, skills: true },
+          },
+        },
+        orderBy: [{ matchScore: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }],
+      }),
+      this.prisma.$queryRaw<
+        Array<{ id: string; firstName: string; lastName: string; currentTitle: string | null; skills: string[]; similarity: number }>
+      >`
+        SELECT c.id, c."firstName", c."lastName", c."currentTitle", c.skills,
+               1 - (c.embedding <=> j.embedding) AS similarity
+        FROM candidate_profiles c
+        JOIN jobs j ON j.id = ${job.id} AND j."embeddingModel" = c."embeddingModel"
+        WHERE c."tenantId" = ${tenantId}
+          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a."candidateId" = c.id AND a."jobId" = j.id)
+        ORDER BY similarity DESC
+        LIMIT 5`,
+    ]);
+    return { applicants, similar: similar.filter((c) => c.similarity > 0.1) };
+  }
 
-    return this.prisma.job.update({
-      where: { id },
-      data,
+  async rescore(user: AuthUser, jobId: string) {
+    const job = await this.findOne(user.tenantId, jobId);
+    const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: user.tenantId } });
+    const { weights } = readSettings(tenant.settings);
+    const applications = await this.prisma.application.findMany({
+      where: { jobId, tenantId: user.tenantId, status: { notIn: ['REJECTED', 'WITHDRAWN', 'HIRED'] } },
+      include: {
+        candidate: {
+          include: { documents: { select: { text: true }, orderBy: { uploadedAt: 'desc' }, take: 1 } },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: RESCORE_LIMIT,
     });
+    // A few at a time, so a free model plan is not flooded
+    for (let i = 0; i < applications.length; i += 4) {
+      await Promise.all(
+        applications.slice(i, i + 4).map(async ({ id, candidate }) => {
+          const breakdown = await this.matching.score(
+            {
+              text: candidate.documents[0]?.text ?? candidate.summary ?? '',
+              skills: candidate.skills,
+              years: candidate.totalExperienceYears,
+              currentTitle: candidate.currentTitle,
+            },
+            job,
+            weights
+          );
+          await this.prisma.application.update({
+            where: { id },
+            data: { matchScore: breakdown.overallScore, matchScoreBreakdown: { ...breakdown } },
+          });
+        })
+      );
+    }
+    await this.audit.record(user, 'Recalculated match scores', { subject: job.title });
+    return { scored: applications.length };
+  }
+
+  private toData(dto: JobInput) {
+    return { ...dto, salaryRange: dto.salaryRange ?? Prisma.DbNull };
+  }
+
+  private async saveEmbedding(job: Job) {
+    const { vector, model } = await this.ai.embed(
+      [job.title, job.department, job.description, ...job.requirements, ...job.skills].join('\n')
+    );
+    await this.prisma.$executeRaw`
+      UPDATE jobs SET embedding = ${vector}::vector, "embeddingModel" = ${model} WHERE id = ${job.id}`;
   }
 }

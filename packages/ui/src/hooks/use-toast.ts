@@ -1,50 +1,38 @@
-import { useState, useCallback } from 'react';
+import * as React from 'react';
 
-type ToastVariant = 'default' | 'destructive' | 'success';
-
-interface ToastOptions {
+export interface ToastMessage {
+  id: string;
   title: string;
   description?: string;
-  variant?: ToastVariant;
-  duration?: number;
+  variant?: 'default' | 'destructive';
 }
 
-interface ToastItem extends ToastOptions {
-  id: string;
+const EMPTY: ToastMessage[] = [];
+let toasts: ToastMessage[] = EMPTY;
+let nextId = 0;
+const listeners = new Set<() => void>();
+
+function set(next: ToastMessage[]) {
+  toasts = next;
+  listeners.forEach((listener) => listener());
 }
 
-// Minimal hook implementation — swap for a full state-machine version during feature work
-let listeners: Array<(toasts: ToastItem[]) => void> = [];
-let toasts: ToastItem[] = [];
-
-function dispatch(toast: ToastItem) {
-  toasts = [...toasts, toast];
-  listeners.forEach((l) => l(toasts));
-  setTimeout(() => {
-    toasts = toasts.filter((t) => t.id !== toast.id);
-    listeners.forEach((l) => l(toasts));
-  }, toast.duration ?? 5000);
+/** Shows a short message. Works from anywhere, not only from components. */
+export function toast(message: Omit<ToastMessage, 'id'>) {
+  set([...toasts, { ...message, id: String(++nextId) }].slice(-3));
 }
 
-export function useToast() {
-  const [_toasts, setToasts] = useState<ToastItem[]>(toasts);
+export function dismissToast(id: string) {
+  set(toasts.filter((t) => t.id !== id));
+}
 
-  const subscribe = useCallback((listener: (t: ToastItem[]) => void) => {
-    listeners.push(listener);
-    return () => {
-      listeners = listeners.filter((l) => l !== listener);
-    };
-  }, []);
-
-  // Subscribe to global toast list
-  useState(() => {
-    const unsubscribe = subscribe(setToasts);
-    return unsubscribe;
-  });
-
-  const toast = useCallback((options: ToastOptions) => {
-    dispatch({ ...options, id: Math.random().toString(36).slice(2) });
-  }, []);
-
-  return { toasts: _toasts, toast };
+export function useToasts(): ToastMessage[] {
+  return React.useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => toasts,
+    () => EMPTY
+  );
 }

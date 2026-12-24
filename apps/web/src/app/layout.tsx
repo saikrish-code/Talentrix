@@ -12,19 +12,19 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: {
     template: '%s | Talentrix',
-    default: 'Talentrix — AI-Powered Recruitment Platform',
+    default: 'Talentrix: recruitment platform',
   },
   description:
-    'Enterprise-grade AI recruitment platform for talent acquisition, candidate management, and intelligent hiring workflows.',
+    'Post jobs, review applicants, schedule interviews and hire in one place.',
   keywords: ['recruitment', 'ATS', 'AI', 'hiring', 'talent acquisition', 'HR'],
   authors: [{ name: 'Talentrix' }],
   openGraph: {
     type: 'website',
-    title: 'Talentrix — AI-Powered Recruitment Platform',
-    description: 'Enterprise-grade AI recruitment platform',
+    title: 'Talentrix: recruitment platform',
+    description: 'Post jobs, review applicants, schedule interviews and hire in one place.',
     siteName: 'Talentrix',
   },
-  robots: { index: false }, // private enterprise app
+  robots: { index: false }, // a demo with made-up companies and candidates
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

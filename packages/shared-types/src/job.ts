@@ -35,7 +35,6 @@ export interface Job {
   hiringManagerId: string;
   recruiterId: string | null;
   tenantId: string;
-  embeddingId: string | null; // pgvector embedding reference
   publishedAt: string | null;
   closedAt: string | null;
   createdAt: string;

@@ -1,29 +1,32 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Request, Get } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { z } from 'zod';
+import { type AuthUser, CurrentUser, Public } from '../common/auth';
+import { ZodPipe } from '../common/zod.pipe';
 import { AuthService } from './auth.service';
-import { LocalAuthGuard } from './guards/local-auth.guard';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { Public } from './decorators/public.decorator';
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1).max(200),
+});
 
 @ApiTags('auth')
-@Controller({ path: 'auth', version: '1' })
+@Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @UseGuards(LocalAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Login with email and password' })
-  login(@Request() req: { user: Parameters<AuthService['login']>[0] }) {
-    return this.authService.login(req.user);
+  @HttpCode(200)
+  login(@Body(new ZodPipe(loginSchema)) dto: z.infer<typeof loginSchema>) {
+    return this.auth.login(dto.email, dto.password);
   }
 
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
   @Get('me')
-  @ApiOperation({ summary: 'Get current authenticated user' })
-  me(@Request() req: { user: unknown }) {
-    return req.user;
+  me(@CurrentUser() user: AuthUser) {
+    return user;
   }
 }

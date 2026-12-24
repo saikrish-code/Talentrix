@@ -1,7 +1,13 @@
 'use client';
 
-import React from 'react';
+import { Toaster } from '@talentrix/ui';
+import { SessionProvider } from 'next-auth/react';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <SessionProvider>
+      {children}
+      <Toaster />
+    </SessionProvider>
+  );
 }

@@ -1,12 +1,6 @@
 import { Module } from '@nestjs/common';
-import { AnalyticsService } from './analytics.service';
 import { AnalyticsController } from './analytics.controller';
-import { AiServicesModule } from '../ai-services/ai-services.module';
+import { AnalyticsService } from './analytics.service';
 
-@Module({
-  imports: [AiServicesModule],
-  providers: [AnalyticsService],
-  controllers: [AnalyticsController],
-  exports: [AnalyticsService],
-})
+@Module({ providers: [AnalyticsService], controllers: [AnalyticsController] })
 export class AnalyticsModule {}

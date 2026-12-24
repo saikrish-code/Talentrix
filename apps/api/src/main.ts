@@ -1,64 +1,36 @@
+import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    logger: ['error', 'warn', 'log', 'debug', 'verbose'],
-  });
+  const app = await NestFactory.create(AppModule);
+  // Loaded after the module so values from .env are available
+  const port = Number(process.env['PORT'] ?? process.env['API_PORT'] ?? 4000);
 
-  const configService = app.get(ConfigService);
-  const corsOrigin = configService.get<string>('CORS_ORIGIN', 'http://localhost:3000');
-  const port = configService.get<number>('API_PORT', 4000);
-
-  // ── Security ─────────────────────────────────────────────
   app.use(helmet());
-  app.enableCors({ origin: corsOrigin, credentials: true });
-
-  // ── Versioning ───────────────────────────────────────────
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-
-  // ── Global prefix ────────────────────────────────────────
-  app.setGlobalPrefix('api');
-
-  // ── Validation pipe ──────────────────────────────────────
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: true },
-    })
-  );
-
-  // ── Swagger / OpenAPI ────────────────────────────────────
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Talentrix API')
-    .setDescription('Enterprise AI Recruitment Platform — REST API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .addTag('auth', 'Authentication & authorization')
-    .addTag('users', 'User management')
-    .addTag('jobs', 'Job postings')
-    .addTag('candidates', 'Candidate profiles & resume management')
-    .addTag('applications', 'Application pipeline')
-    .addTag('interviews', 'Interview scheduling & feedback')
-    .addTag('ai', 'AI-powered features')
-    .addTag('storage', 'Document upload & retrieval')
-    .addTag('health', 'Health checks')
-    .build();
-
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: { persistAuthorization: true },
+  app.enableCors({
+    origin: process.env['CORS_ORIGIN'] ?? 'http://localhost:3000',
+    credentials: true,
   });
+  app.setGlobalPrefix('api');
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  app.enableShutdownHooks();
 
-  await app.listen(port);
-  console.log(`🚀 Talentrix API running on http://localhost:${port}/api`);
-  console.log(`📚 Swagger docs at   http://localhost:${port}/api/docs`);
+  if (process.env['NODE_ENV'] !== 'production') {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().setTitle('Talentrix API').setVersion('1.0').addBearerAuth().build()
+    );
+    SwaggerModule.setup('api/docs', app, document);
+  }
+
+  await app.listen(port, '0.0.0.0');
+  console.log(`Talentrix API running on http://localhost:${port}/api/v1`);
 }
 
-bootstrap().catch(console.error);
+bootstrap().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

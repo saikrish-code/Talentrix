@@ -1,91 +1,80 @@
 'use client';
 
-import * as React from 'react';
+import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@talentrix/ui';
+import { CalendarDays, CheckCircle2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { Logo, Button, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@talentrix/ui';
-import { Calendar, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
+import * as React from 'react';
+import { DataState } from '@/components/data-state';
+import { PublicPage } from '@/components/layout/public-page';
+import { api, useAction, useApi } from '@/lib/api';
+import { dateTime, label } from '@/lib/format';
 
-export default function CandidateSelfSchedulePage() {
-  const params = useParams();
-  const token = params?.['token'] as string;
+interface Offer {
+  firstName: string;
+  jobTitle: string;
+  company: string;
+  type: string;
+  durationMinutes: number;
+  startAt: string | null;
+  meetingUrl: string | null;
+  slots: string[];
+}
 
-  const [selectedSlot, setSelectedSlot] = React.useState<string | null>(null);
-  const [confirmed, setConfirmed] = React.useState(false);
+export default function SelfSchedulePage() {
+  const params = useParams<{ token: string }>();
+  const { busy, run } = useAction();
+  const path = `/interviews/self-schedule/${params.token}`;
+  const { data: offer, error, mutate } = useApi<Offer>(path);
+  const [slot, setSlot] = React.useState('');
 
-  const availableSlots = [
-    { id: 'slot_1', date: 'Monday, Oct 20, 2026', time: '10:00 AM - 11:00 AM UTC' },
-    { id: 'slot_2', date: 'Monday, Oct 20, 2026', time: '02:00 PM - 03:00 PM UTC' },
-    { id: 'slot_3', date: 'Tuesday, Oct 21, 2026', time: '11:00 AM - 12:00 PM UTC' },
-    { id: 'slot_4', date: 'Wednesday, Oct 22, 2026', time: '04:00 PM - 05:00 PM UTC' },
-  ];
-
-  const handleConfirm = () => {
-    if (!selectedSlot) return;
-    setConfirmed(true);
-  };
-
-  if (confirmed) {
-    return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6">
-        <Card className="max-w-md w-full text-center p-6 space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <CardTitle className="text-xl">Interview Confirmed!</CardTitle>
-          <CardDescription>
-            Calendar invites and automated reminder emails have been sent to your email address. We look forward to speaking with you.
-          </CardDescription>
-        </Card>
-      </div>
-    );
-  }
+  const confirm = () =>
+    run(async () => {
+      await api(path, 'POST', { startAt: slot });
+    }).then(() => {
+      setSlot('');
+      return mutate(); // also after a failure, because the slot may be gone
+    });
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b bg-card">
-        <div className="container flex h-20 items-center justify-between px-6 mx-auto">
-          <Logo size="lg" />
-          <span className="text-xs font-mono text-muted-foreground">Self-Scheduling Portal</span>
-        </div>
-      </header>
-
-      <main className="container max-w-xl mx-auto px-6 py-12 flex-1 flex items-center justify-center">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle className="text-xl">Schedule Your Interview Session</CardTitle>
-            <CardDescription>Select a mutual available slot below for your Technical Round.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {availableSlots.map((slot) => {
-              const isSelected = selectedSlot === slot.id;
-              return (
-                <div
-                  key={slot.id}
-                  onClick={() => setSelectedSlot(slot.id)}
-                  className={`flex items-center justify-between p-4 rounded-lg border cursor-pointer transition-all ${
-                    isSelected ? 'border-primary bg-primary/5 ring-2 ring-primary' : 'hover:border-primary/50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Calendar className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="text-sm font-semibold">{slot.date}</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                        <Clock className="h-3 w-3" /> {slot.time}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-          <CardFooter>
-            <Button className="w-full" disabled={!selectedSlot} onClick={handleConfirm}>
-              Confirm Interview Slot <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+    <PublicPage>
+      <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-12 sm:px-6">
+        {!offer && <div className="w-full"><DataState error={error} /></div>}
+        {offer?.startAt && (
+          <Card className="w-full space-y-4 p-6 text-center" role="status">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></div>
+            <h1 className="text-xl font-semibold">Your interview is booked</h1>
+            <p className="font-medium">{dateTime(offer.startAt)}</p>
+            <p className="text-sm text-muted-foreground">
+              {offer.jobTitle} at {offer.company}, {offer.durationMinutes} minutes. Please write this down: no email is sent. You can open this page again at any time.
+            </p>
+            {offer.meetingUrl && <Button asChild><a href={offer.meetingUrl} target="_blank" rel="noreferrer">Open meeting link</a></Button>}
+          </Card>
+        )}
+        {offer && !offer.startAt && (
+          <Card className="w-full">
+            <CardHeader>
+              <CardTitle className="text-xl">Hello {offer.firstName}, pick a time</CardTitle>
+              <CardDescription>{label(offer.type)} interview for {offer.jobTitle} at {offer.company}, {offer.durationMinutes} minutes. Times are in your time zone.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <fieldset className="space-y-3">
+                <legend className="sr-only">Available times</legend>
+                {offer.slots.map((s) => (
+                  <label key={s} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 focus-within:ring-2 focus-within:ring-ring ${slot === s ? 'border-primary bg-primary/5' : 'hover:border-primary/50'}`}>
+                    <input type="radio" name="slot" value={s} checked={slot === s} onChange={() => setSlot(s)} className="sr-only" />
+                    <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="text-sm font-semibold">{dateTime(s)}</span>
+                  </label>
+                ))}
+                {!offer.slots.length && <p className="text-sm text-muted-foreground">None of the offered times are free any more. Please reply to the person who sent you this link.</p>}
+              </fieldset>
+            </CardContent>
+            {offer.slots.length > 0 && (
+              <CardFooter><Button className="w-full" disabled={!slot || busy} onClick={() => void confirm()}>{busy ? 'Booking' : 'Confirm this time'}</Button></CardFooter>
+            )}
+          </Card>
+        )}
       </main>
-    </div>
+    </PublicPage>
   );
 }

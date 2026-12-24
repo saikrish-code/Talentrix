@@ -10,6 +10,8 @@ export { Button, buttonVariants } from './components/button';
 export { Badge, badgeVariants } from './components/badge';
 export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from './components/card';
 export { Input, type InputProps } from './components/input';
+export { NativeSelect } from './components/native-select';
+export { Textarea } from './components/textarea';
 export { Label } from './components/label';
 export { Separator } from './components/separator';
 export { Avatar, AvatarImage, AvatarFallback } from './components/avatar';
@@ -63,16 +65,8 @@ export {
 } from './components/dropdown-menu';
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/tooltip';
 export { Popover, PopoverContent, PopoverTrigger } from './components/popover';
-export {
-  Toast,
-  ToastAction,
-  ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
-} from './components/toast';
-export { useToast } from './hooks/use-toast';
+export { Toaster } from './components/toast';
+export { toast } from './hooks/use-toast';
 
 // Talentrix-specific compound components
 export { StatusBadge } from './components/talentrix/status-badge';

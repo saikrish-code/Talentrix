@@ -1,8 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-// Minimal headless DataTable — full implementation (with react-table) added during feature work
-
 interface Column<T> {
   key: string;
   header: string;
@@ -26,7 +24,7 @@ export function DataTable<T>({
   emptyMessage = 'No results found.',
 }: DataTableProps<T>) {
   return (
-    <div className={cn('rounded-md border', className)}>
+    <div className={cn('overflow-x-auto rounded-md border', className)}>
       <table className="w-full caption-bottom text-sm">
         <thead className="[&_tr]:border-b">
           <tr className="border-b transition-colors hover:bg-muted/50">

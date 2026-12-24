@@ -1,24 +1,38 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { Controller, Get, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Allow, type AuthUser, CurrentUser } from '../common/auth';
 import { AnalyticsService } from './analytics.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @ApiTags('analytics')
-@UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
-@Controller({ path: 'analytics', version: '1' })
+@Controller('analytics')
 export class AnalyticsController {
-  constructor(private readonly analyticsService: AnalyticsService) {}
+  constructor(private readonly analytics: AnalyticsService) {}
 
-  @Get('summary')
-  @ApiOperation({ summary: 'Get recruitment analytics summary' })
-  getSummary(@Query('tenantId') tenantId?: string) {
-    return this.analyticsService.getSummary(tenantId);
+  /** Counts for the dashboard. Interviewers get them too. */
+  @Get('dashboard')
+  @Allow('interviews:read')
+  dashboard(@CurrentUser() user: AuthUser) {
+    return this.analytics.dashboard(user.tenantId);
   }
 
-  @Get('insights')
-  @ApiOperation({ summary: 'Get AI natural-language insights on hiring trends & bottlenecks' })
-  getInsights(@Query('tenantId') tenantId?: string) {
-    return this.analyticsService.getAiInsights(tenantId);
+  @Get('summary')
+  @Allow('reports:read')
+  summary(@CurrentUser() user: AuthUser) {
+    return this.analytics.summary(user.tenantId);
+  }
+
+  @Post('insights')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @Allow('reports:read')
+  insights(@CurrentUser() user: AuthUser) {
+    return this.analytics.insights(user.tenantId);
+  }
+
+  @Get('audit-log')
+  @Allow('settings:read')
+  auditLog(@CurrentUser() user: AuthUser) {
+    return this.analytics.auditLog(user.tenantId);
   }
 }

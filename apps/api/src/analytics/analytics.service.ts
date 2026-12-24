@@ -1,68 +1,152 @@
 import { Injectable } from '@nestjs/common';
+import { AiService } from '../ai/ai.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiServicesService } from '../ai-services/ai-services.service';
+
+const DAY = 24 * 60 * 60_000;
+const STAGES = ['APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED'] as const;
+const LABELS = {
+  APPLIED: 'Applied',
+  SCREENING: 'Screened',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  OFFER: 'Offer',
+  HIRED: 'Hired',
+};
+const FINISHED = ['HIRED', 'REJECTED', 'WITHDRAWN'];
+
+type History = Array<{ stage: string; movedAt: string }>;
+const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 1000) / 10 : 0);
 
 @Injectable()
 export class AnalyticsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly aiServices: AiServicesService
+    private readonly ai: AiService
   ) {}
 
-  async getSummary(_tenantId?: string) {
+  async dashboard(tenantId: string) {
+    const now = new Date();
+    const [openJobs, applications, upcomingInterviews, awaitingScorecards] = await Promise.all([
+      this.prisma.job.count({ where: { tenantId, status: 'OPEN' } }),
+      this.prisma.application.findMany({
+        where: { tenantId },
+        select: { status: true, createdAt: true, stageHistory: true },
+      }),
+      this.prisma.interview.count({
+        where: { tenantId, startAt: { gt: now }, status: { in: ['SCHEDULED', 'CONFIRMED', 'RESCHEDULED'] } },
+      }),
+      this.prisma.interview.count({
+        where: { tenantId, endAt: { lt: now }, status: { in: ['SCHEDULED', 'CONFIRMED', 'RESCHEDULED'] } },
+      }),
+    ]);
+    const active = applications.filter((a) => !FINISHED.includes(a.status));
     return {
-      timeToHireDays: 18.4,
-      sourceBreakdown: [
-        { source: 'Career Page', count: 240, percentage: 45 },
-        { source: 'LinkedIn', count: 180, percentage: 34 },
-        { source: 'Referral', count: 75, percentage: 14 },
-        { source: 'Direct / Sourcing', count: 35, percentage: 7 },
-      ],
-      conversionFunnel: [
-        { stage: 'Applied', count: 530, conversionRate: 100 },
-        { stage: 'AI Screened', count: 380, conversionRate: 71.6 },
-        { stage: 'Shortlisted', count: 140, conversionRate: 26.4 },
-        { stage: 'Interview', count: 55, conversionRate: 10.3 },
-        { stage: 'Offer', count: 16, conversionRate: 3.0 },
-        { stage: 'Hired', count: 12, conversionRate: 2.2 },
-      ],
-      recruiterWorkload: [
-        { recruiter: 'Sai Krishna S', activeApplications: 48, interviewsScheduled: 12 },
-        { recruiter: 'Alex Rivera', activeApplications: 36, interviewsScheduled: 8 },
-        { recruiter: 'Elena Rostova', activeApplications: 42, interviewsScheduled: 10 },
-      ],
-      diversityMetrics: {
-        enabled: true,
-        genderBreakdown: { female: '48%', male: '49%', nonBinary: '3%' },
-        ethnicDiversityIndex: 'High',
-      },
-      costPerHireUsd: 4150,
-      aiAssistAdoptionPct: 91.5,
+      openJobs,
+      activeCandidates: active.length,
+      newThisWeek: applications.filter((a) => a.createdAt.getTime() > now.getTime() - 7 * DAY).length,
+      upcomingInterviews,
+      awaitingScorecards,
+      timeToHireDays: this.timeToHire(applications),
+      waitingOverFiveDays: active.filter((a) => this.lastMove(a) < now.getTime() - 5 * DAY).length,
     };
   }
 
-  async getAiInsights(tenantId?: string) {
-    const summary = await this.getSummary(tenantId);
+  async summary(tenantId: string) {
+    const [applications, decided, interviews] = await Promise.all([
+      this.prisma.application.findMany({
+        where: { tenantId },
+        select: { status: true, source: true, createdAt: true, stageHistory: true, recruiterDecision: true },
+      }),
+      this.prisma.auditLog.groupBy({
+        by: ['action'],
+        where: { tenantId, action: { in: ['Accepted suggestion', 'Overrode suggestion'] } },
+        _count: true,
+      }),
+      this.prisma.interviewPanel.findMany({
+        where: { interview: { tenantId, status: { not: 'CANCELLED' } } },
+        select: { interviewer: { select: { name: true } } },
+      }),
+    ]);
+    const total = applications.length;
 
-    try {
-      const response = await this.aiServices.complete({
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an executive recruiting analytics expert. Given recruitment metrics JSON, return a 3-paragraph natural language summary highlighting hiring trends, top sourcing channels, and pipeline bottlenecks.',
-          },
-          { role: 'user', content: JSON.stringify(summary) },
-        ],
-        temperature: 0.3,
-      });
+    // Someone who reached "Offer" also passed every stage before it
+    const furthest = applications.map((a) =>
+      Math.max(
+        0,
+        STAGES.indexOf(a.status as (typeof STAGES)[number]),
+        ...(a.stageHistory as unknown as History).map((h) => STAGES.indexOf(h.stage as (typeof STAGES)[number]))
+      )
+    );
+    const count = (values: string[]) =>
+      Object.entries(
+        values.reduce<Record<string, number>>((all, v) => ({ ...all, [v]: (all[v] ?? 0) + 1 }), {})
+      ).sort((a, b) => b[1] - a[1]);
+    const accepted = decided.find((d) => d.action === 'Accepted suggestion')?._count ?? 0;
+    const overrode = decided.find((d) => d.action === 'Overrode suggestion')?._count ?? 0;
 
-      return {
-        insightsText: response.content,
-      };
-    } catch {
-      return {
-        insightsText: 'Time-to-hire for Engineering roles increased 15% this month, mainly due to interview scheduling bottlenecks in technical rounds. Career Page remains our strongest source-of-hire at 45%, while AI-assist adoption reached 91.5% across all shortlist reviews.',
-      };
-    }
+    const summary = {
+      applications: total,
+      timeToHireDays: this.timeToHire(applications),
+      hired: applications.filter((a) => a.status === 'HIRED').length,
+      decisions: accepted + overrode,
+      suggestionsAcceptedPct: accepted + overrode ? percent(accepted, accepted + overrode) : null,
+      funnel: STAGES.map((stage, i) => {
+        const reached = furthest.filter((f) => f >= i).length;
+        return { stage: LABELS[stage], count: reached, percentage: percent(reached, total) };
+      }),
+      sources: count(applications.map((a) => a.source ?? 'Unknown')).map(([source, n]) => ({
+        source,
+        count: n,
+        percentage: percent(n, total),
+      })),
+      interviewers: count(interviews.map((i) => i.interviewer.name)).map(([name, n]) => ({ name, interviews: n })),
+    };
+    return { ...summary, insight: this.describe(summary), aiEnabled: this.ai.enabled };
+  }
+
+  async insights(tenantId: string) {
+    const { insight, ...summary } = await this.summary(tenantId);
+    const text = await this.ai.text(
+      'You explain hiring metrics to an HR lead. Write 3-4 plain sentences: the main trend, the biggest drop-off and one thing to look at. Use only the numbers given, and say so if there are too few to judge. No headings or lists.',
+      summary
+    );
+    return { insight: text ?? insight, method: text ? 'ai' : 'rules' };
+  }
+
+  auditLog(tenantId: string) {
+    return this.prisma.auditLog.findMany({
+      where: { tenantId },
+      select: { id: true, actorName: true, action: true, subject: true, detail: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  private describe(s: { applications: number; hired: number; funnel: Array<{ stage: string; count: number }>; sources: Array<{ source: string; percentage: number }> }) {
+    if (!s.applications) return 'No applications yet. Numbers appear here once people apply.';
+    let drop = { from: '', to: '', lost: 0 };
+    s.funnel.slice(1).forEach((step, i) => {
+      const before = s.funnel[i]!;
+      const lost = before.count - step.count;
+      if (lost > drop.lost) drop = { from: before.stage, to: step.stage, lost };
+    });
+    const top = s.sources[0]!;
+    return [
+      `${s.applications} applications so far, with ${s.hired} hired.`,
+      ...(drop.lost ? [`The largest drop is from ${drop.from} to ${drop.to}, where ${drop.lost} have not moved on.`] : []),
+      `${top.source} brings in the most people, at ${top.percentage}%.`,
+    ].join(' ');
+  }
+
+  private lastMove(a: { createdAt: Date; stageHistory: unknown }) {
+    const last = (a.stageHistory as History).at(-1);
+    return last ? new Date(last.movedAt).getTime() : a.createdAt.getTime();
+  }
+
+  private timeToHire(applications: Array<{ status: string; createdAt: Date; stageHistory: unknown }>) {
+    const days = applications
+      .filter((a) => a.status === 'HIRED')
+      .map((a) => (this.lastMove(a) - a.createdAt.getTime()) / DAY);
+    return days.length ? Math.round((days.reduce((x, y) => x + y, 0) / days.length) * 10) / 10 : null;
   }
 }

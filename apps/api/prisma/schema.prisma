@@ -5,6 +5,7 @@
 
 generator client {
   provider        = "prisma-client-js"
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
   previewFeatures = ["postgresqlExtensions"]
 }
 
@@ -129,6 +130,7 @@ model Tenant {
   users      User[]
   jobs       Job[]
   candidates CandidateProfile[]
+  auditLogs  AuditLog[]
 
   @@map("tenants")
 }
@@ -237,8 +239,10 @@ model Job {
   hiringManagerId String
   recruiterId    String?
 
-  // pgvector embedding (1536 dims for text-embedding-3-large)
+  // pgvector embedding (1536 dims) and the model that produced it.
+  // Vectors from different models are never compared with each other.
   embedding      Unsupported("vector(1536)")?
+  embeddingModel String?
 
   tenant         Tenant  @relation(fields: [tenantId], references: [id])
   hiringManager  User    @relation("HiringManager", fields: [hiringManagerId], references: [id])
@@ -275,8 +279,8 @@ model CandidateProfile {
   parsedResume         Json?   // ParsedResume shape
   tenantId             String
 
-  // pgvector embedding
-  embedding Unsupported("vector(1536)")?
+  embedding      Unsupported("vector(1536)")?
+  embeddingModel String?
 
   user      User?   @relation("CandidateUser", fields: [userId], references: [id])
   tenant    Tenant  @relation(fields: [tenantId], references: [id])
@@ -286,8 +290,7 @@ model CandidateProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([tenantId])
-  @@index([email])
+  @@unique([tenantId, email])
   @@map("candidate_profiles")
 }
 
@@ -296,10 +299,10 @@ model CandidateDocument {
   candidateId String
   type        DocumentType
   name        String
-  s3Key       String
-  s3Url       String
   mimeType    String
   sizeBytes   Int
+  data        Bytes        // the original file
+  text        String       @db.Text // text extracted from it
   uploadedAt  DateTime     @default(now())
 
   candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
@@ -320,12 +323,13 @@ model Application {
   source               String?
   referredById         String?
   stageHistory         Json[]
-  prescreenTranscript  Json?
   prescreenSummary     Json?
+  recruiterDecision    String? // RECOMMEND | HOLD | REJECT
+  panelSummary         Json?
   tenantId             String
 
   job       Job              @relation(fields: [jobId], references: [id])
-  candidate CandidateProfile @relation(fields: [candidateId], references: [id])
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   notes     ApplicationNote[]
   interviews Interview[]
 
@@ -361,13 +365,17 @@ model Interview {
   type                  InterviewType
   status                InterviewStatus @default(SCHEDULED)
   round                 Int             @default(1)
-  slot                  Json            // { startAt, endAt, timezone, meetingUrl, location }
-  aiGeneratedQuestions  String[]
-  calendarEventId       String?
+  startAt               DateTime?       // null until the candidate picks a slot
+  endAt                 DateTime?
+  durationMinutes       Int             @default(60)
+  meetingUrl            String?
+  proposedSlots         DateTime[]
+  scheduleToken         String?         @unique
+  questions             Json?
   tenantId              String
   scheduledById         String
 
-  application Application     @relation(fields: [applicationId], references: [id])
+  application Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   scheduledBy User            @relation("ScheduledBy", fields: [scheduledById], references: [id])
   panel       InterviewPanel[]
   feedbacks   InterviewFeedback[]
@@ -402,6 +410,7 @@ model InterviewFeedback {
   strengths           String            @db.Text
   weaknesses          String            @db.Text
   notes               String            @db.Text
+  questionNotes       Json?
   submittedAt         DateTime          @default(now())
 
   interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
@@ -409,4 +418,23 @@ model InterviewFeedback {
 
   @@unique([interviewId, interviewerId])
   @@map("interview_feedbacks")
+}
+
+// ─── Audit log ────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  actorId     String
+  actorName   String
+  action      String
+  candidateId String?
+  subject     String?
+  detail      String?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
 }

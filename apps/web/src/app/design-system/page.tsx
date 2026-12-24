@@ -49,7 +49,8 @@ import {
   DataTable,
 } from '@talentrix/ui';
 import { UserRole, ApplicationStatus } from '@talentrix/shared-types';
-import { MoreHorizontal, Plus, Search, CheckCircle2, Shield, Mail, Calendar } from 'lucide-react';
+import Link from 'next/link';
+import { MoreHorizontal, Search, CheckCircle2, Shield, Mail, Calendar } from 'lucide-react';
 
 interface CandidateRow {
   id: string;
@@ -95,8 +96,8 @@ export default function DesignSystemPage() {
             <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}>
               <Search className="mr-2 h-4 w-4" /> Quick Search (Cmd+K)
             </Button>
-            <Button size="sm">
-              <Plus className="mr-2 h-4 w-4" /> New Job Posting
+            <Button size="sm" asChild>
+              <Link href="/jobs">Open jobs</Link>
             </Button>
           </div>
         </div>

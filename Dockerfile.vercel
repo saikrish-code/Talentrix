@@ -1,0 +1,25 @@
+# The API. It builds from the repository root because it uses packages/shared-types.
+FROM node:24-slim AS build
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+
+# npm needs every workspace's package.json to match the lock file
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/shared-types/package.json packages/shared-types/
+COPY packages/ui/package.json packages/ui/
+RUN npm ci -w @talentrix/api -w @talentrix/shared-types --no-audit --no-fund
+
+COPY packages/shared-types packages/shared-types
+COPY apps/api apps/api
+RUN npm run build -w @talentrix/shared-types && npm run build -w @talentrix/api
+RUN npm prune --omit=dev -w @talentrix/api -w @talentrix/shared-types --no-audit --no-fund
+
+FROM node:24-slim
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PORT=80
+WORKDIR /app
+COPY --from=build /app /app
+WORKDIR /app/apps/api
+CMD ["sh", "start.sh"]

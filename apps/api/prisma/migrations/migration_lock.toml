@@ -1,0 +1,2 @@
+# Prisma uses this to know which SQL dialect the migrations are in.
+provider = "postgresql"

@@ -35,12 +35,35 @@ export interface Application {
 }
 
 export interface MatchScoreBreakdown {
-  skillsMatch: number;      // 0-100
+  skillsMatch: number; // 0-100
   experienceMatch: number;
-  educationMatch: number;
-  locationMatch: number;
-  overallScore: number;
-  aiRationale: string;
+  seniorityMatch: number;
+  overallScore: number; // the three above, combined with the tenant's ScoringWeights
+  rationale: string;
+  method: 'ai' | 'rules'; // rules when no model is connected
+}
+
+export interface ScoringWeights {
+  skills: number;
+  experience: number;
+  seniority: number;
+}
+
+export interface PrescreenSummary {
+  keyStrengths: string[];
+  concerns: string[];
+  availability: string | null;
+  salaryExpectation: string | null;
+  suggestion: 'RECOMMEND' | 'HOLD'; // never an automatic rejection
+}
+
+export interface PanelSummary {
+  interviewers: number;
+  overallRecommendation: 'STRONG_YES' | 'YES' | 'NEUTRAL' | 'NO' | 'STRONG_NO';
+  strengths: string[];
+  concerns: string[];
+  agreements: string[];
+  disagreements: string[];
 }
 
 export interface ApplicationNote {

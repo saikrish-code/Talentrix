@@ -1,13 +1,6 @@
-﻿import { Module } from '@nestjs/common';
-import { CandidatesService } from './candidates.service';
+import { Module } from '@nestjs/common';
 import { CandidatesController } from './candidates.controller';
-import { AiServicesModule } from '../ai-services/ai-services.module';
-import { StorageModule } from '../storage/storage.module';
+import { CandidatesService } from './candidates.service';
 
-@Module({
-  imports: [AiServicesModule, StorageModule],
-  providers: [CandidatesService],
-  controllers: [CandidatesController],
-  exports: [CandidatesService],
-})
+@Module({ providers: [CandidatesService], controllers: [CandidatesController] })
 export class CandidatesModule {}

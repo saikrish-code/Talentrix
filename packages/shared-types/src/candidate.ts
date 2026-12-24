@@ -8,8 +8,6 @@ export interface CandidateDocument {
   id: string;
   type: DocumentType;
   name: string;
-  s3Key: string;
-  s3Url: string;
   mimeType: string;
   sizeBytes: number;
   uploadedAt: string;
@@ -33,7 +31,6 @@ export interface CandidateProfile {
   currentCompany: string | null;
   documents: CandidateDocument[];
   parsedResume: ParsedResume | null;
-  embeddingId: string | null; // pgvector reference
   tenantId: string;
   createdAt: string;
   updatedAt: string;
@@ -45,7 +42,7 @@ export interface ParsedResume {
   skills: string[];
   experience: WorkExperience[];
   education: Education[];
-  certifications: Certification[];
+  certifications: string[];
   languages: string[];
 }
 
@@ -55,7 +52,6 @@ export interface WorkExperience {
   startDate: string; // YYYY-MM
   endDate: string | null; // null = current
   description: string;
-  skills: string[];
 }
 
 export interface Education {
@@ -64,15 +60,6 @@ export interface Education {
   field: string;
   startDate: string;
   endDate: string | null;
-  gpa: number | null;
-}
-
-export interface Certification {
-  name: string;
-  issuer: string;
-  issuedDate: string | null;
-  expiryDate: string | null;
-  url: string | null;
 }
 
 export interface CreateCandidateDto {

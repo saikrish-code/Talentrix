@@ -1,98 +1,66 @@
 'use client';
 
+import { Button, Card, CardDescription, CardHeader, Input } from '@talentrix/ui';
+import { ArrowRight, Briefcase, Building2, MapPin, Search, Wallet } from 'lucide-react';
+import Link from 'next/link';
 import * as React from 'react';
-import { Logo, Button, Input, Card, CardHeader, CardTitle, CardDescription } from '@talentrix/ui';
-import { Search, MapPin, Briefcase, Building2, ArrowRight } from 'lucide-react';
+import { DataState } from '@/components/data-state';
+import { PublicPage } from '@/components/layout/public-page';
+import { useApi } from '@/lib/api';
+import { label, place, salary } from '@/lib/format';
+import type { PublicJob } from '@/lib/types';
 
 export default function CareersPage() {
+  const { data, error, mutate } = useApi<PublicJob[]>('/jobs/public');
   const [search, setSearch] = React.useState('');
-
-  const publicJobs = [
-    {
-      id: '1',
-      title: 'Senior Full Stack Engineer',
-      department: 'Engineering',
-      location: 'San Francisco, CA (Hybrid)',
-      type: 'Full-time',
-      salary: '$160,000 - $210,000',
-    },
-    {
-      id: '2',
-      title: 'Product Manager, AI Platform',
-      department: 'Product',
-      location: 'New York, NY (Remote)',
-      type: 'Full-time',
-      salary: '$170,000 - $220,000',
-    },
-    {
-      id: '3',
-      title: 'Staff Infrastructure Engineer',
-      department: 'Engineering',
-      location: 'Austin, TX (On-site)',
-      type: 'Full-time',
-      salary: '$180,000 - $240,000',
-    },
-  ];
-
-  const filtered = publicJobs.filter(
-    (j) => j.title.toLowerCase().includes(search.toLowerCase()) || j.department.toLowerCase().includes(search.toLowerCase())
-  );
+  const term = search.trim().toLowerCase();
+  const jobs = data?.filter((j) => `${j.title} ${j.department} ${place(j.location)}`.toLowerCase().includes(term));
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b bg-card">
-        <div className="container flex h-20 items-center justify-between px-6 mx-auto">
-          <Logo size="lg" />
-          <Button variant="outline" size="sm" asChild>
-            <a href="/auth/login">Employee Sign In</a>
-          </Button>
-        </div>
-      </header>
-
-      <section className="bg-muted/30 py-16 border-b">
-        <div className="container max-w-4xl mx-auto px-6 text-center space-y-4">
-          <h1 className="text-4xl font-extrabold tracking-tight">Build the Future of Enterprise AI</h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Join Talentrix and help us empower the world's leading enterprises with intelligent recruitment workflows.
-          </p>
-          <div className="relative max-w-xl mx-auto pt-4">
+    <PublicPage action={<Button variant="outline" size="sm" asChild><Link href="/auth/login">Employee sign in</Link></Button>}>
+      <section className="border-b bg-muted/30 py-12 sm:py-16">
+        <div className="mx-auto max-w-4xl space-y-4 px-4 text-center sm:px-6">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Find your next job</h1>
+          <p className="mx-auto max-w-2xl text-lg text-muted-foreground">See what is open, then apply with your resume in a few minutes.</p>
+          <div className="relative mx-auto max-w-xl pt-4">
             <Search className="absolute left-4 top-7 h-5 w-5 text-muted-foreground" />
-            <Input
-              placeholder="Search open roles by title or department..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-12 h-12 text-base shadow-sm"
-            />
+            <Input aria-label="Search open jobs" placeholder="Title, department or place" value={search} onChange={(e) => setSearch(e.target.value)} className="h-12 pl-12 text-base shadow-sm" />
           </div>
         </div>
       </section>
 
-      <main className="container max-w-4xl mx-auto px-6 py-12 flex-1 space-y-6">
-        <h2 className="text-xl font-bold tracking-tight">Open Positions ({filtered.length})</h2>
-        <div className="space-y-4">
-          {filtered.map((job) => (
-            <Card key={job.id} className="transition-all hover:border-primary/50">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div className="space-y-1">
-                  <CardTitle className="text-lg hover:text-primary cursor-pointer">{job.title}</CardTitle>
-                  <CardDescription className="flex items-center gap-4 text-xs">
-                    <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5" /> {job.department}</span>
-                    <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
-                    <span className="flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" /> {job.type}</span>
-                  </CardDescription>
-                </div>
-                <Button size="sm">
-                  Apply Now <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-12 sm:px-6">
+        {jobs ? (
+          <>
+            <h2 className="text-xl font-bold tracking-tight">Open positions ({jobs.length})</h2>
+            <div className="space-y-4">
+              {jobs.map((job) => (
+                <Card key={job.id} className="transition-colors hover:border-primary/50">
+                  <CardHeader className="flex flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold leading-tight">
+                        <Link href={`/careers/${job.id}/apply`} className="hover:text-primary">{job.title}</Link>
+                      </h3>
+                      <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                        <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5" /> {job.tenant.name}, {job.department}</span>
+                        <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {place(job.location)} ({label(job.workMode)})</span>
+                        <span className="flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" /> {label(job.employmentType)}</span>
+                        {job.salaryRange && <span className="flex items-center gap-1"><Wallet className="h-3.5 w-3.5" /> {salary(job.salaryRange)}</span>}
+                      </CardDescription>
+                    </div>
+                    <Button size="sm" className="shrink-0 self-start sm:self-center" asChild>
+                      <Link href={`/careers/${job.id}/apply`}>View and apply <ArrowRight /></Link>
+                    </Button>
+                  </CardHeader>
+                </Card>
+              ))}
+              {!jobs.length && <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{term ? 'No open jobs match your search.' : 'There are no open jobs right now.'}</p>}
+            </div>
+          </>
+        ) : (
+          <DataState error={error} retry={() => void mutate()} />
+        )}
       </main>
-
-      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Talentrix Inc. All rights reserved.
-      </footer>
-    </div>
+    </PublicPage>
   );
 }

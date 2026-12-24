@@ -1,16 +1,9 @@
+import type { InterviewQuestion } from './ai';
 import type { InterviewType, InterviewStatus, InterviewDecision } from './enums';
 
 // ============================================================
 // Interview domain types
 // ============================================================
-
-export interface InterviewSlot {
-  startAt: string; // ISO 8601
-  endAt: string;
-  timezone: string; // IANA timezone — e.g. Asia/Kolkata
-  meetingUrl: string | null;
-  location: string | null;
-}
 
 export interface InterviewFeedback {
   id: string;
@@ -33,11 +26,13 @@ export interface Interview {
   type: InterviewType;
   status: InterviewStatus;
   round: number; // 1-based
-  slot: InterviewSlot;
+  startAt: string | null; // null until the candidate picks a slot
+  endAt: string | null;
+  durationMinutes: number;
+  meetingUrl: string | null;
   interviewerIds: string[];
   feedback: InterviewFeedback[];
-  aiGeneratedQuestions: string[] | null;
-  calendarEventId: string | null;
+  questions: InterviewQuestion[] | null;
   tenantId: string;
   scheduledById: string;
   createdAt: string;
@@ -48,7 +43,7 @@ export interface ScheduleInterviewDto {
   applicationId: string;
   type: InterviewType;
   round: number;
-  slot: InterviewSlot;
+  startAt?: string; // leave out to send a self-scheduling link
   interviewerIds: string[];
 }
 

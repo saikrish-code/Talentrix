@@ -1,217 +1,343 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { InterviewStatus, Prisma } from '@prisma/client';
+import { MatchingService } from '../ai/matching.service';
+import { AuditService } from '../common/audit.service';
+import type { AuthUser } from '../common/auth';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiServicesService } from '../ai-services/ai-services.service';
-import { InterviewStatus, InterviewType } from '@prisma/client';
+import type { FeedbackInput, ScheduleInput } from './interviews.controller';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const OPEN: InterviewStatus[] = ['SCHEDULED', 'CONFIRMED', 'RESCHEDULED', 'IN_PROGRESS'];
+const SLOT_HOURS_UTC = [5, 7, 10, 14];
+const SLOTS_OFFERED = 8;
+
+const person = { select: { id: true, name: true } } as const;
+const include = {
+  application: {
+    select: {
+      id: true,
+      candidate: { select: { id: true, firstName: true, lastName: true, email: true } },
+      job: { select: { id: true, title: true } },
+    },
+  },
+  panel: { select: { interviewer: person } },
+  feedbacks: { include: { interviewer: person } },
+} satisfies Prisma.InterviewInclude;
 
 @Injectable()
 export class InterviewsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly aiServices: AiServicesService
+    private readonly matching: MatchingService,
+    private readonly audit: AuditService
   ) {}
 
-  async findAll(tenantId?: string) {
-    const where: any = {};
-    if (tenantId) where.tenantId = tenantId;
+  /** Interviewers see only the interviews they sit on. */
+  private visibleTo(user: AuthUser): Prisma.InterviewWhereInput {
+    return {
+      tenantId: user.tenantId,
+      ...(user.role === 'INTERVIEWER' ? { panel: { some: { interviewerId: user.id } } } : {}),
+    };
+  }
+
+  findAll(user: AuthUser) {
     return this.prisma.interview.findMany({
-      where,
-      include: {
-        application: { include: { candidate: true, job: true } },
-        scheduledBy: true,
-        panel: { include: { interviewer: true } },
-        feedbacks: true,
-      },
-      orderBy: { createdAt: 'desc' },
+      where: this.visibleTo(user),
+      include,
+      orderBy: [{ startAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }],
+      take: 300,
     });
   }
 
-  async getCalendarEvents(tenantId?: string) {
-    const interviews = await this.findAll(tenantId);
-    return interviews.map((intv) => {
-      const slot = intv.slot as any;
-      return {
-        id: intv.id,
-        title: `${intv.type} — ${intv.application.candidate.firstName} ${intv.application.candidate.lastName} (${intv.application.job.title})`,
-        start: slot?.startAt ?? new Date().toISOString(),
-        end: slot?.endAt ?? new Date(Date.now() + 3600000).toISOString(),
-        status: intv.status,
-        meetingUrl: slot?.meetingUrl ?? 'https://meet.google.com/abc-xyz-pqr',
-        candidateName: `${intv.application.candidate.firstName} ${intv.application.candidate.lastName}`,
-        jobTitle: intv.application.job.title,
-      };
+  async findOne(user: AuthUser, id: string) {
+    const interview = await this.prisma.interview.findFirst({
+      where: { id, ...this.visibleTo(user) },
+      include,
     });
+    if (!interview) throw new NotFoundException('Interview not found.');
+    return interview;
   }
 
-  async getAvailableSlots(_panelIds: string[], date: string) {
-    return [
-      { start: `${date}T09:00:00Z`, end: `${date}T10:00:00Z`, timezone: 'UTC' },
-      { start: `${date}T11:00:00Z`, end: `${date}T12:00:00Z`, timezone: 'UTC' },
-      { start: `${date}T14:00:00Z`, end: `${date}T15:00:00Z`, timezone: 'UTC' },
-      { start: `${date}T16:00:00Z`, end: `${date}T17:00:00Z`, timezone: 'UTC' },
-    ];
+  async schedule(user: AuthUser, dto: ScheduleInput) {
+    const interviewerIds = [...new Set(dto.interviewerIds)];
+    const [application, panelSize] = await Promise.all([
+      this.prisma.application.findFirst({
+        where: { id: dto.applicationId, tenantId: user.tenantId },
+        include: { candidate: true, job: true },
+      }),
+      this.prisma.user.count({
+        where: { id: { in: interviewerIds }, tenantId: user.tenantId, status: 'ACTIVE' },
+      }),
+    ]);
+    if (!application) throw new NotFoundException('Application not found.');
+    if (panelSize !== interviewerIds.length) throw new BadRequestException('Interviewer not found.');
+
+    const { startAt } = dto;
+    if (startAt) await this.assertFree(startAt, dto.durationMinutes, interviewerIds);
+    const proposedSlots = startAt ? [] : await this.freeSlots(dto.durationMinutes, interviewerIds);
+
+    const early = ['APPLIED', 'SCREENING', 'SHORTLISTED'].includes(application.status);
+    const [interview] = await this.prisma.$transaction([
+      this.prisma.interview.create({
+        data: {
+          applicationId: application.id,
+          tenantId: user.tenantId,
+          scheduledById: user.id,
+          type: dto.type,
+          round: dto.round,
+          durationMinutes: dto.durationMinutes,
+          meetingUrl: dto.meetingUrl || null,
+          startAt: startAt ?? null,
+          endAt: startAt ? new Date(startAt.getTime() + dto.durationMinutes * MINUTE) : null,
+          proposedSlots,
+          scheduleToken: startAt ? null : randomBytes(24).toString('base64url'),
+          panel: { create: interviewerIds.map((interviewerId) => ({ interviewerId })) },
+        },
+        include,
+      }),
+      ...(early
+        ? [
+            this.prisma.application.update({
+              where: { id: application.id },
+              data: {
+                status: 'INTERVIEW' as const,
+                stageHistory: {
+                  push: { stage: 'INTERVIEW', movedByName: user.name, movedAt: new Date().toISOString() },
+                },
+              },
+            }),
+          ]
+        : []),
+    ]);
+    await this.audit.record(user, 'Scheduled interview', {
+      candidateId: application.candidateId,
+      subject: `${application.candidate.firstName} ${application.candidate.lastName}`,
+      detail: application.job.title,
+    });
+    return interview;
   }
 
-  async scheduleInterview(dto: {
-    applicationId: string;
-    type: InterviewType;
-    round: number;
-    slot: { startAt: string; endAt: string; timezone: string; meetingUrl?: string };
-    panelInterviewerIds: string[];
-    scheduledById: string;
-    tenantId?: string;
-  }) {
-    const tenantId = dto.tenantId ?? 'default-tenant';
-    const randomCode = () => Math.random().toString(36).substring(2, 5) + '-' + Math.random().toString(36).substring(2, 6) + '-' + Math.random().toString(36).substring(2, 5);
-    const meetingUrl = dto.slot.meetingUrl ?? `https://meet.google.com/${randomCode()}`;
-    const slotWithMeet = { ...dto.slot, meetingUrl };
-
-    const interview = await this.prisma.interview.create({
+  async reschedule(user: AuthUser, id: string, startAt: Date) {
+    const interview = await this.findOne(user, id);
+    this.assertOpen(interview.status);
+    await this.assertFree(startAt, interview.durationMinutes, interview.panel.map((p) => p.interviewer.id), id);
+    return this.prisma.interview.update({
+      where: { id },
       data: {
-        applicationId: dto.applicationId,
-        type: dto.type,
-        round: dto.round ?? 1,
-        status: InterviewStatus.SCHEDULED,
-        slot: slotWithMeet as any,
-        calendarEventId: `cal_evt_${Math.random().toString(36).substring(7)}`,
-        tenantId,
-        scheduledById: dto.scheduledById,
-        panel: {
-          create: dto.panelInterviewerIds.map((id) => ({
-            interviewerId: id,
-          })),
+        startAt,
+        endAt: new Date(startAt.getTime() + interview.durationMinutes * MINUTE),
+        status: 'RESCHEDULED',
+        scheduleToken: null,
+        proposedSlots: [],
+      },
+      include,
+    });
+  }
+
+  async cancel(user: AuthUser, id: string) {
+    const interview = await this.findOne(user, id);
+    this.assertOpen(interview.status);
+    const { candidate, job } = interview.application;
+    const updated = await this.prisma.interview.update({
+      where: { id },
+      data: { status: 'CANCELLED', scheduleToken: null, proposedSlots: [] },
+      include,
+    });
+    await this.audit.record(user, 'Cancelled interview', {
+      candidateId: candidate.id,
+      subject: `${candidate.firstName} ${candidate.lastName}`,
+      detail: job.title,
+    });
+    return updated;
+  }
+
+  async generateQuestions(user: AuthUser, id: string, competencies: string[]) {
+    const interview = await this.findOne(user, id);
+    const application = await this.prisma.application.findUniqueOrThrow({
+      where: { id: interview.applicationId },
+      include: {
+        job: true,
+        candidate: {
+          include: { documents: { select: { text: true }, orderBy: { uploadedAt: 'desc' }, take: 1 } },
         },
       },
-      include: {
-        application: { include: { candidate: true, job: true } },
-        panel: { include: { interviewer: true } },
-      },
     });
-
-    console.log(`📧 [Email Service] Sending interview invitation to ${interview.application.candidate.email} for ${interview.application.job.title}`);
-    return interview;
-  }
-
-  async reschedule(id: string, newSlot: { startAt: string; endAt: string; timezone: string }) {
-    const interview = await this.findOne(id);
-    const updated = await this.prisma.interview.update({
-      where: { id },
-      data: {
-        slot: newSlot as any,
-        status: InterviewStatus.RESCHEDULED,
-      },
-      include: { application: { include: { candidate: true, job: true } } },
+    const { questions, method } = await this.matching.interviewQuestions({
+      job: application.job,
+      resume: application.candidate.documents[0]?.text ?? application.candidate.summary ?? '',
+      type: interview.type,
+      competencies,
     });
-
-    console.log(`📧 [Email Service] Sending reschedule notice to ${updated.application.candidate.email}`);
-    return updated;
-  }
-
-  async cancel(id: string, reason?: string) {
-    const interview = await this.findOne(id);
-    const updated = await this.prisma.interview.update({
-      where: { id },
-      data: {
-        status: InterviewStatus.CANCELLED,
-      },
-      include: { application: { include: { candidate: true, job: true } } },
-    });
-
-    console.log(`📧 [Email Service] Sending cancellation notice (Reason: ${reason ?? 'Role filled/cancelled'}) to ${updated.application.candidate.email}`);
-    return updated;
-  }
-
-  async findOne(id: string) {
-    const interview = await this.prisma.interview.findUnique({
-      where: { id },
-      include: {
-        application: { include: { candidate: true, job: true } },
-        scheduledBy: true,
-        panel: { include: { interviewer: true } },
-        feedbacks: { include: { interviewer: true } },
-      },
-    });
-    if (!interview) throw new NotFoundException(`Interview with ID ${id} not found`);
-    return interview;
-  }
-
-  async generateQuestions(id: string, _competencies?: string[]) {
-    const interview = await this.findOne(id);
-    const job = interview.application.job;
-    const candidate = interview.application.candidate;
-
-    const res = await this.aiServices.generateInterviewQuestions({
-      jobTitle: job.title,
-      jobDescriptionText: job.description,
-      resumeText: JSON.stringify(candidate.parsedResume ?? candidate.summary),
-      interviewType: interview.type,
-      numberOfQuestions: 8,
-    });
-
-    const questionsList = res.questions.map((q) => q.question);
-
     await this.prisma.interview.update({
       where: { id },
-      data: { aiGeneratedQuestions: questionsList },
+      data: { questions: questions as unknown as Prisma.InputJsonValue },
     });
-
-    return res;
+    return { questions, method };
   }
 
-  async submitFeedback(id: string, interviewerId: string, dto: {
-    decision: any;
-    overallRating: number;
-    technicalRating?: number;
-    communicationRating?: number;
-    cultureFitRating?: number;
-    strengths: string;
-    weaknesses: string;
-    notes: string;
-  }) {
-    await this.findOne(id);
-
-    return this.prisma.interviewFeedback.upsert({
-      where: {
-        interviewId_interviewerId: {
-          interviewId: id,
-          interviewerId,
-        },
-      },
-      create: {
-        interviewId: id,
-        interviewerId,
-        decision: dto.decision,
-        overallRating: dto.overallRating,
-        technicalRating: dto.technicalRating ?? null,
-        communicationRating: dto.communicationRating ?? null,
-        cultureFitRating: dto.cultureFitRating ?? null,
-        strengths: dto.strengths,
-        weaknesses: dto.weaknesses,
-        notes: dto.notes,
-      },
-      update: {
-        decision: dto.decision,
-        overallRating: dto.overallRating,
-        technicalRating: dto.technicalRating ?? null,
-        communicationRating: dto.communicationRating ?? null,
-        cultureFitRating: dto.cultureFitRating ?? null,
-        strengths: dto.strengths,
-        weaknesses: dto.weaknesses,
-        notes: dto.notes,
-      },
-    });
-  }
-
-  async getPanelSummary(applicationId: string) {
-    const interviews = await this.prisma.interview.findMany({
-      where: { applicationId },
-      include: { feedbacks: { include: { interviewer: true } } },
-    });
-
-    const allFeedbacks = interviews.flatMap((i) => i.feedbacks);
-    if (allFeedbacks.length === 0) {
-      return { message: 'No feedback submitted yet for this application.' };
+  async submitFeedback(user: AuthUser, id: string, dto: FeedbackInput) {
+    const interview = await this.findOne(user, id);
+    if (interview.status === 'CANCELLED') throw new BadRequestException('This interview was cancelled.');
+    if (!interview.panel.some((p) => p.interviewer.id === user.id)) {
+      throw new BadRequestException('Only interviewers on this panel can submit a scorecard.');
     }
+    const data = {
+      ...dto,
+      overallRating: Math.round(
+        (dto.technicalRating + dto.communicationRating + dto.cultureFitRating) / 3
+      ),
+      submittedAt: new Date(),
+    };
+    await this.prisma.interviewFeedback.upsert({
+      where: { interviewId_interviewerId: { interviewId: id, interviewerId: user.id } },
+      create: { ...data, interviewId: id, interviewerId: user.id },
+      update: data,
+    });
 
-    return this.aiServices.synthesizePanelFeedback(allFeedbacks);
+    const submitted = await this.prisma.interviewFeedback.count({ where: { interviewId: id } });
+    if (submitted >= interview.panel.length) {
+      await this.prisma.interview.update({ where: { id }, data: { status: 'COMPLETED' } });
+    }
+    const feedbacks = await this.prisma.interviewFeedback.findMany({
+      where: { interview: { applicationId: interview.applicationId, status: { not: 'CANCELLED' } } },
+      include: { interviewer: person },
+    });
+    const summary = await this.matching.panelSummary(
+      feedbacks.map((f) => ({
+        interviewer: f.interviewer.name,
+        decision: f.decision,
+        ratings: {
+          'Technical depth': f.technicalRating,
+          Communication: f.communicationRating,
+          'Culture and leadership': f.cultureFitRating,
+        },
+        strengths: f.strengths,
+        weaknesses: f.weaknesses,
+      }))
+    );
+    await this.prisma.application.update({
+      where: { id: interview.applicationId },
+      data: { panelSummary: summary as unknown as Prisma.InputJsonValue },
+    });
+    return this.findOne(user, id);
+  }
+
+  // ─── Candidate self-scheduling ─────────────────────────────
+
+  async openLink(token: string) {
+    const interview = await this.prisma.interview.findUnique({
+      where: { scheduleToken: token },
+      include: {
+        application: {
+          select: { candidate: { select: { firstName: true } }, job: { select: { title: true, tenant: { select: { name: true } } } } },
+        },
+        panel: true,
+      },
+    });
+    if (!interview || !OPEN.includes(interview.status)) {
+      throw new NotFoundException('This scheduling link is no longer valid.');
+    }
+    const { candidate, job } = interview.application;
+    const slots = interview.startAt
+      ? []
+      : await this.stillFree(
+          interview.proposedSlots,
+          interview.durationMinutes,
+          interview.panel.map((p) => p.interviewerId)
+        );
+    return {
+      firstName: candidate.firstName,
+      jobTitle: job.title,
+      company: job.tenant.name,
+      type: interview.type,
+      durationMinutes: interview.durationMinutes,
+      startAt: interview.startAt,
+      meetingUrl: interview.startAt ? interview.meetingUrl : null,
+      slots,
+    };
+  }
+
+  async pickSlot(token: string, startAt: Date) {
+    const interview = await this.prisma.interview.findUnique({
+      where: { scheduleToken: token },
+      include: { panel: true },
+    });
+    if (!interview || !OPEN.includes(interview.status)) {
+      throw new NotFoundException('This scheduling link is no longer valid.');
+    }
+    if (interview.startAt) throw new ConflictException('You have already picked a time.');
+    if (!interview.proposedSlots.some((slot) => slot.getTime() === startAt.getTime())) {
+      throw new BadRequestException('Please pick one of the offered times.');
+    }
+    await this.assertFree(startAt, interview.durationMinutes, interview.panel.map((p) => p.interviewerId));
+    // Only the first of two simultaneous clicks matches startAt: null
+    const { count } = await this.prisma.interview.updateMany({
+      where: { id: interview.id, startAt: null },
+      data: {
+        startAt,
+        endAt: new Date(startAt.getTime() + interview.durationMinutes * MINUTE),
+        status: 'CONFIRMED',
+      },
+    });
+    if (!count) throw new ConflictException('You have already picked a time.');
+    return this.openLink(token);
+  }
+
+  // ─── Availability ──────────────────────────────────────────
+
+  private assertOpen(status: InterviewStatus) {
+    if (!OPEN.includes(status)) throw new BadRequestException('This interview is already finished or cancelled.');
+  }
+
+  private busy(interviewerIds: string[], from: Date, to: Date, exceptId?: string) {
+    return this.prisma.interview.findMany({
+      where: {
+        status: { in: OPEN },
+        startAt: { lt: to },
+        endAt: { gt: from },
+        panel: { some: { interviewerId: { in: interviewerIds } } },
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { startAt: true, endAt: true },
+    });
+  }
+
+  private async assertFree(startAt: Date, minutes: number, interviewerIds: string[], exceptId?: string) {
+    if (startAt.getTime() < Date.now()) throw new BadRequestException('Choose a time in the future.');
+    const clashes = await this.busy(
+      interviewerIds,
+      startAt,
+      new Date(startAt.getTime() + minutes * MINUTE),
+      exceptId
+    );
+    if (clashes.length) throw new ConflictException('An interviewer already has an interview at that time.');
+  }
+
+  private async stillFree(slots: Date[], minutes: number, interviewerIds: string[]) {
+    const future = slots.filter((slot) => slot.getTime() > Date.now());
+    if (!future.length) return [];
+    const last = Math.max(...future.map((slot) => slot.getTime()));
+    const busy = await this.busy(interviewerIds, new Date(), new Date(last + minutes * MINUTE));
+    return future.filter((slot) => {
+      const end = slot.getTime() + minutes * MINUTE;
+      return !busy.some((b) => b.startAt!.getTime() < end && b.endAt!.getTime() > slot.getTime());
+    });
+  }
+
+  /** The next free weekday times, from tomorrow. */
+  private async freeSlots(minutes: number, interviewerIds: string[]) {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const slots: Date[] = [];
+    for (let day = 1; day <= 14; day++) {
+      const date = new Date(today.getTime() + day * DAY);
+      if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
+      for (const hour of SLOT_HOURS_UTC) slots.push(new Date(date.getTime() + hour * 60 * MINUTE));
+    }
+    const free = (await this.stillFree(slots, minutes, interviewerIds)).slice(0, SLOTS_OFFERED);
+    if (!free.length) throw new ConflictException('The panel has no free times in the next two weeks.');
+    return free;
   }
 }

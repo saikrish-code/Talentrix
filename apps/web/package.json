@@ -4,27 +4,23 @@
   "private": true,
   "description": "Talentrix — Next.js 14 Web Application",
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "dotenv -e ../../.env -- next dev -p 3000",
     "build": "next build",
-    "start": "next start",
+    "start": "dotenv -e ../../.env -- next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf .next out"
+    "clean": "node -e \"for (const d of ['.next', 'out']) require('fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
     "@talentrix/shared-types": "*",
     "@talentrix/ui": "*",
-    "@auth/prisma-adapter": "^2.7.2",
-    "tailwindcss-animate": "^1.0.7",
-    "next": "14.2.18",
-    "next-auth": "^4.24.10",
+    "lucide-react": "^0.453.0",
+    "next": "15.5.31",
+    "next-auth": "^4.24.15",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "zod": "^3.23.8",
     "swr": "^2.2.5",
-    "lucide-react": "^0.453.0",
-    "clsx": "^2.1.1",
-    "tailwind-merge": "^2.5.4"
+    "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
@@ -33,8 +29,9 @@
     "@typescript-eslint/eslint-plugin": "^8.11.0",
     "@typescript-eslint/parser": "^8.11.0",
     "autoprefixer": "^10.4.20",
+    "dotenv-cli": "^8.0.0",
     "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.18",
+    "eslint-config-next": "15.5.31",
     "postcss": "^8.4.47",
     "prettier-plugin-tailwindcss": "^0.6.8",
     "tailwindcss": "^3.4.14",
