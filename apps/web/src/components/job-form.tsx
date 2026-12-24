@@ -2,7 +2,6 @@
 
 import { EmploymentType, SeniorityLevel, WorkMode } from '@talentrix/shared-types';
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, NativeSelect, Textarea, toast } from '@talentrix/ui';
-import { Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { api, useAction, useCan } from '@/lib/api';
 import { label } from '@/lib/format';
@@ -134,7 +133,7 @@ function Fields({ job, onSaved }: { job: Job | undefined; onSaved: (job: Job) =>
           <Label htmlFor="job-description">Description</Label>
           {can('ai:jd_generate') && (
             <Button type="button" variant="outline" size="sm" disabled={busy || !form.title} onClick={() => void draft()}>
-              <Sparkles /> Draft for me
+              Draft for me
             </Button>
           )}
         </div>

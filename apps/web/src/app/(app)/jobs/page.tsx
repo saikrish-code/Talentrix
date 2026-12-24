@@ -32,8 +32,8 @@ export default function JobsPage() {
     <div className="space-y-6">
       <PageHeader
         className="border-b pb-4"
-        title="Job Requisitions"
-        description="Create jobs, publish them to the career page and see who applied."
+        title="Jobs"
+        description="Create jobs, publish them to the career page and see who applied"
         actions={can('jobs:create') && <Button onClick={() => setCreating(true)}><Plus /> New job</Button>}
       />
 
@@ -42,9 +42,9 @@ export default function JobsPage() {
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input aria-label="Filter jobs" placeholder="Filter by title or department" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           {(['ALL', ...Object.values(JobStatus)] as const).map((s) => (
-            <Button key={s} variant={status === s ? 'default' : 'outline'} size="sm" aria-pressed={status === s} onClick={() => setStatus(s)}>
+            <Button key={s} variant={status === s ? 'secondary' : 'ghost'} size="sm" aria-pressed={status === s} onClick={() => setStatus(s)}>
               {label(s)}
             </Button>
           ))}
@@ -57,13 +57,13 @@ export default function JobsPage() {
             className="border-0"
             keyField="id"
             data={shown}
-            emptyMessage={jobs?.length ? 'No jobs match this filter.' : 'No jobs yet.'}
+            emptyMessage={jobs?.length ? 'No jobs match this filter' : 'No jobs yet'}
             columns={[
               {
                 key: 'title', header: 'Job',
                 cell: (job) => (
                   <div>
-                    <Link href={`/jobs/${job.id}`} className="font-semibold text-primary hover:underline">{job.title}</Link>
+                    <Link href={`/jobs/${job.id}`} className="font-medium hover:underline">{job.title}</Link>
                     <p className="text-xs text-muted-foreground">{job.department}, {label(job.seniority)}</p>
                   </div>
                 ),
@@ -78,8 +78,8 @@ export default function JobsPage() {
                 ),
               },
               { key: 'status', header: 'Status', cell: (job) => <JobStatusBadge status={job.status} /> },
-              { key: 'applicants', header: 'Applicants', cell: (job) => <span className="font-mono">{job._count?.applications ?? 0}</span> },
-              { key: 'openings', header: 'Openings', cell: (job) => <span className="font-mono">{job.openings}</span> },
+              { key: 'applicants', header: 'Applicants', cell: (job) => <span className="tabular-nums">{job._count?.applications ?? 0}</span> },
+              { key: 'openings', header: 'Openings', cell: (job) => <span className="tabular-nums">{job.openings}</span> },
             ]}
           />
         </Card>

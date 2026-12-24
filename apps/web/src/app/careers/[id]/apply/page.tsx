@@ -60,12 +60,12 @@ export default function ApplyPage() {
     <PublicPage action={<Button variant="ghost" size="sm" asChild><Link href="/careers"><ArrowLeft /> All jobs</Link></Button>}>
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 px-4 py-10 sm:px-6">
         {!job && (error
-          ? <div className="space-y-4 py-16 text-center"><h1 className="text-xl font-bold">This job is not available</h1><p className="text-sm text-muted-foreground">{error.message}</p><Button asChild><Link href="/careers">See open jobs</Link></Button></div>
+          ? <div className="space-y-4 py-16 text-center"><h1 className="text-xl font-semibold">This job is not available</h1><p className="text-sm text-muted-foreground">{error.message}</p><Button asChild><Link href="/careers">See open jobs</Link></Button></div>
           : <DataState />)}
 
         {job && done && (
           <Card className="space-y-4 p-6 text-center" role="status">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></div>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="h-6 w-6" /></div>
             <h1 className="text-xl font-semibold">Application sent</h1>
             <p className="text-sm text-muted-foreground">Thank you for applying for {job.title} at {job.tenant.name}. The hiring team can now read your resume.</p>
             <Button className="w-full" asChild><Link href="/careers">Back to open jobs</Link></Button>
@@ -76,7 +76,7 @@ export default function ApplyPage() {
           <>
             <section className="space-y-4">
               <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight">{job.title}</h1>
+                <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
                 <p className="text-sm text-muted-foreground">{[job.tenant.name, place(job.location), label(job.workMode), label(job.employmentType), salary(job.salaryRange)].filter(Boolean).join(' • ')}</p>
               </div>
               <p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p>

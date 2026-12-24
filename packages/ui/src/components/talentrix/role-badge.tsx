@@ -9,9 +9,9 @@ interface RoleBadgeProps {
 
 const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.ADMIN]:          'Admin',
-  [UserRole.HR_MANAGER]:     'HR Manager',
+  [UserRole.HR_MANAGER]:     'HR manager',
   [UserRole.RECRUITER]:      'Recruiter',
-  [UserRole.HIRING_MANAGER]: 'Hiring Manager',
+  [UserRole.HIRING_MANAGER]: 'Hiring manager',
   [UserRole.INTERVIEWER]:    'Interviewer',
   [UserRole.CANDIDATE]:      'Candidate',
 };

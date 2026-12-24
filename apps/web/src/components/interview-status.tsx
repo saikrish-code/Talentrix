@@ -4,8 +4,8 @@ import { label } from '@/lib/format';
 
 export function InterviewStatusBadge({ interview }: { interview: { status: InterviewStatus; startAt: string | null } }) {
   const { status, startAt } = interview;
-  if (!startAt && status === 'SCHEDULED') return <Badge variant="warning">Waiting for candidate</Badge>;
-  const variant = status === 'COMPLETED' ? 'success' : status === 'CANCELLED' ? 'destructive' : 'info';
+  if (!startAt && status === 'SCHEDULED') return <Badge variant="outline">Waiting for candidate</Badge>;
+  const variant = status === 'COMPLETED' ? 'secondary' : status === 'CANCELLED' ? 'outline' : 'info';
   return <Badge variant={variant}>{label(status)}</Badge>;
 }
 

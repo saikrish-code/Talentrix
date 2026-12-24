@@ -31,14 +31,14 @@
 
     /* Muted */
     --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
+    --muted-foreground: 220 9% 41%;
 
     /* Accent */
     --accent: 220 14.3% 95.9%;
     --accent-foreground: 220.9 39.3% 11%;
 
     /* Destructive */
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 44%;
     --destructive-foreground: 210 20% 98%;
 
     /* Border / input / ring */
@@ -89,6 +89,11 @@
     font-feature-settings: 'rlig' 1, 'calt' 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* One stroke for every icon */
+  .lucide {
+    stroke-width: 1.5;
   }
 
   /* Scrollbar styling */

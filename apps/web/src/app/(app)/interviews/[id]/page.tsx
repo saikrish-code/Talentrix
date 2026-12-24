@@ -2,7 +2,7 @@
 
 import { InterviewDecision } from '@talentrix/shared-types';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect, Textarea, toast } from '@talentrix/ui';
-import { Briefcase, CalendarDays, Save, Sparkles, User, Video } from 'lucide-react';
+import { Briefcase, CalendarDays, Save, User, Video } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -79,7 +79,7 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
       <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{label(interview.type)}, round {interview.round}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{label(interview.type)}, round {interview.round}</h1>
             <InterviewStatusBadge interview={interview} />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -96,7 +96,7 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
 
       {open && can('interviews:schedule') && (
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Scheduling</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardTitle>Scheduling</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {interview.scheduleToken && !interview.startAt && <ScheduleLink interview={interview} />}
             <div className="flex flex-wrap items-end gap-3">
@@ -129,12 +129,9 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
       )}
 
       {can('ai:interview_questions') && (
-        <Card className="bg-muted/30">
+        <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">Interview questions</CardTitle>
-            </div>
+            <CardTitle>Interview questions</CardTitle>
             <CardDescription>Based on the job, the resume and the topics you name</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 sm:flex-row">
@@ -146,15 +143,15 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <h2 className="text-lg font-bold tracking-tight">Questions</h2>
+          <h2 className="text-lg font-semibold">Questions</h2>
           {interview.questions?.map((q, i) => (
             <Card key={q.question}>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <Badge variant="outline">{q.category}</Badge>
-                  <span className="font-mono text-xs text-muted-foreground">{i + 1} of {interview.questions?.length}</span>
+                  <span className="tabular-nums text-xs text-muted-foreground">{i + 1} of {interview.questions?.length}</span>
                 </div>
-                <CardTitle className="pt-1 text-base font-semibold leading-snug">{q.question}</CardTitle>
+                <CardTitle className="pt-1 font-medium">{q.question}</CardTitle>
                 <CardDescription>Listen for: {q.expectedAnswerGuide}</CardDescription>
               </CardHeader>
               {mayScore && (
@@ -166,14 +163,14 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
               )}
             </Card>
           ))}
-          {!interview.questions && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No questions yet.</p>}
+          {!interview.questions && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No questions yet</p>}
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-lg font-bold tracking-tight">Scorecard</h2>
+          <h2 className="text-lg font-semibold">Scorecard</h2>
           {mayScore ? (
             <Card>
-              <CardHeader><CardTitle className="text-base">Your ratings, 1 to 5</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Your ratings, 1 to 5</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={save} className="space-y-4">
                   {RATINGS.map(([key, name]) => (
@@ -184,7 +181,7 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
                           <button
                             key={n} type="button" aria-pressed={ratings[key] === n} aria-label={`${name}: ${n} out of 5`}
                             onClick={() => setRatings((r) => ({ ...r, [key]: n }))}
-                            className={`h-9 flex-1 rounded border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${ratings[key] >= n ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'}`}
+                            className={`h-9 flex-1 rounded-md border text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${ratings[key] >= n ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
                           >
                             {n}
                           </button>
@@ -216,13 +213,13 @@ function InterviewKit({ interview, userId, reload }: { interview: Interview; use
             <Card key={f.interviewer.id}>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-base">{f.interviewer.name}</CardTitle>
+                  <CardTitle>{f.interviewer.name}</CardTitle>
                   <Badge variant="outline">{label(f.decision)}</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {RATINGS.map(([key, name]) => (
-                  <p key={key} className="flex justify-between"><span className="text-muted-foreground">{name}</span><span className="font-mono">{f[key]}/5</span></p>
+                  <p key={key} className="flex justify-between"><span className="text-muted-foreground">{name}</span><span className="tabular-nums">{f[key]}/5</span></p>
                 ))}
                 {f.strengths && <p><span className="font-medium">Strengths:</span> {f.strengths}</p>}
                 {f.weaknesses && <p><span className="font-medium">Concerns:</span> {f.weaknesses}</p>}

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect, PageHeader, Tabs, TabsList, TabsTrigger, Textarea, toast } from '@talentrix/ui';
-import { Copy, Mail, Save, Sparkles } from 'lucide-react';
+import { Copy, Mail, Save } from 'lucide-react';
 import * as React from 'react';
 import { DataState } from '@/components/data-state';
 import { api, useAction, useApi, useCan } from '@/lib/api';
@@ -44,7 +44,7 @@ function Editor({ saved, aiEnabled, reload }: { saved: Templates; aiEnabled: boo
       <PageHeader
         className="border-b pb-4"
         title="Emails"
-        description="Keep standard emails here, fill one in for a candidate, then send it from your own email app."
+        description="Keep standard emails here, fill one in for a candidate, then send it from your own email app"
         actions={editable && (
           <Button disabled={busy} onClick={() => void run(async () => { await api('/settings', 'PUT', { templates }); await reload(); }, 'Templates saved')}>
             <Save /> Save templates
@@ -61,7 +61,7 @@ function Editor({ saved, aiEnabled, reload }: { saved: Templates; aiEnabled: boo
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Template</CardTitle>
+            <CardTitle>Template</CardTitle>
             <CardDescription>{'{{candidate}}, {{job}} and {{company}} are filled in for you.'}{!editable && ' Only admins can change templates.'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -72,7 +72,7 @@ function Editor({ saved, aiEnabled, reload }: { saved: Templates; aiEnabled: boo
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Write to a candidate</CardTitle>
+            <CardTitle>Write to a candidate</CardTitle>
             <CardDescription>Talentrix does not send emails. Check the text, then send it yourself.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -87,7 +87,7 @@ function Editor({ saved, aiEnabled, reload }: { saved: Templates; aiEnabled: boo
               variant="outline" disabled={busy || !applicationId}
               onClick={() => void run(async () => setMessage(await api('/settings/templates/draft', 'POST', { type, applicationId, ...current })))}
             >
-              {aiEnabled && <Sparkles />} {busy ? 'Working' : aiEnabled ? 'Fill in and personalize' : 'Fill in'}
+              {busy ? 'Working' : aiEnabled ? 'Fill in and personalize' : 'Fill in'}
             </Button>
             {message && (
               <div className="space-y-4 border-t pt-4">

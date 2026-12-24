@@ -1,7 +1,7 @@
 'use client';
 
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, PageHeader } from '@talentrix/ui';
-import { CalendarDays, Clock, Plus, Video } from 'lucide-react';
+import { Clock, Plus, Video } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { DataState } from '@/components/data-state';
@@ -27,23 +27,20 @@ export default function InterviewsPage() {
       {data ? (
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">Upcoming and past</CardTitle>
-            </div>
+            <CardTitle>Upcoming and past</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
               className="rounded-none border-x-0 border-b-0"
               keyField="id"
               data={data}
-              emptyMessage="No interviews yet."
+              emptyMessage="No interviews yet"
               columns={[
                 {
                   key: 'candidate', header: 'Candidate',
                   cell: (i) => (
                     <div>
-                      <Link href={`/interviews/${i.id}`} className="font-semibold text-primary hover:underline">{fullName(i.application.candidate)}</Link>
+                      <Link href={`/interviews/${i.id}`} className="font-medium hover:underline">{fullName(i.application.candidate)}</Link>
                       <p className="text-xs text-muted-foreground">{i.application.job.title}</p>
                     </div>
                   ),

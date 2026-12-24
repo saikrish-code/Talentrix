@@ -1,8 +1,8 @@
 'use client';
 
 import { ApplicationStatus } from '@talentrix/shared-types';
-import { Avatar, AvatarFallback, Button, Card, cn, NativeSelect, PageHeader } from '@talentrix/ui';
-import { AlertTriangle, Clock, UserX } from 'lucide-react';
+import { Avatar, AvatarFallback, Button, Card, cn, NativeSelect, PageHeader, WaitingDot } from '@talentrix/ui';
+import { UserX } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { DataState } from '@/components/data-state';
@@ -54,10 +54,10 @@ export default function PipelinePage() {
       <PageHeader
         className="border-b pb-4"
         title="Recruitments"
-        description={`Drag a card to another stage, or use the list on the card. Candidates in one stage for more than ${STUCK_DAYS} days are flagged.`}
+        description={`Drag a card to another stage, or use the list on the card. Candidates in one stage for more than ${STUCK_DAYS} days are marked with a dot.`}
         actions={movable && selected.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted p-2">
-            <span className="px-2 text-xs font-semibold">{selected.length} selected</span>
+            <span className="px-2 text-sm font-medium tabular-nums">{selected.length} selected</span>
             <NativeSelect aria-label="Move selected candidates" className="h-9 w-40" value="" onChange={(e) => void move(selected, e.target.value as ApplicationStatus)}>
               <option value="" disabled>Move to</option>
               {COLUMNS.map((s) => <option key={s} value={s}>{label(s)}</option>)}
@@ -74,7 +74,7 @@ export default function PipelinePage() {
             <section
               key={status}
               aria-label={label(status)}
-              className={cn('flex w-72 shrink-0 flex-col rounded-lg border bg-muted/20 p-3.5', over === status && 'border-primary bg-primary/5')}
+              className={cn('flex w-72 shrink-0 flex-col rounded-lg border bg-muted/40 p-3', over === status && 'border-primary bg-primary/5')}
               onDragOver={(e) => {
                 if (!movable) return;
                 e.preventDefault();
@@ -88,9 +88,9 @@ export default function PipelinePage() {
                 void move(selected.includes(id) ? selected : [id], status);
               }}
             >
-              <div className="mb-3 flex items-center justify-between border-b pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider">{label(status)}</h2>
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full border bg-background px-1 font-mono text-[10px] font-semibold">{column.length}</span>
+              <div className="mb-3 flex items-center justify-between px-1">
+                <h2 className="text-sm font-medium">{label(status)}</h2>
+                <span className="text-xs tabular-nums text-muted-foreground">{column.length}</span>
               </div>
               <div className="min-h-[300px] flex-1 space-y-3">
                 {column.map((card) => {
@@ -105,7 +105,7 @@ export default function PipelinePage() {
                         e.dataTransfer.setData('text/plain', card.id);
                         e.dataTransfer.effectAllowed = 'move';
                       }}
-                      className={cn('space-y-2 p-3', movable && 'cursor-grab', stuck && 'border-amber-500/80 bg-amber-500/5', selected.includes(card.id) && 'ring-2 ring-primary')}
+                      className={cn('space-y-2 p-3', movable && 'cursor-grab', selected.includes(card.id) && 'ring-2 ring-primary')}
                     >
                       <div className="flex items-center gap-2">
                         {movable && (
@@ -118,14 +118,13 @@ export default function PipelinePage() {
                             }}
                           />
                         )}
-                        <Avatar className="h-6 w-6"><AvatarFallback className="text-[10px]">{initials(name)}</AvatarFallback></Avatar>
-                        <Link href={`/candidates/${card.candidate.id}`} draggable={false} className="min-w-0 flex-1 truncate text-sm font-semibold hover:underline">{name}</Link>
-                        {card.matchScore !== null && <span className="font-mono text-xs font-bold text-emerald-600">{card.matchScore}%</span>}
+                        <Avatar className="h-7 w-7"><AvatarFallback className="text-[11px]">{initials(name)}</AvatarFallback></Avatar>
+                        <Link href={`/candidates/${card.candidate.id}`} draggable={false} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">{name}</Link>
+                        {card.matchScore !== null && <span className={cn('text-xs font-medium tabular-nums', card.matchScore >= 75 ? 'text-emerald-800 dark:text-emerald-300' : 'text-muted-foreground')}>{card.matchScore}%</span>}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">{card.job.title}</p>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Clock className="h-3 w-3" /> {days} {days === 1 ? 'day' : 'days'} in stage
-                        {stuck && <AlertTriangle className="ml-1 h-3 w-3 text-amber-600" aria-label="Waiting too long" />}
+                      <div className={cn('flex items-center gap-2 text-xs', stuck ? 'font-medium' : 'text-muted-foreground')}>
+                        {stuck && <WaitingDot />} {days} {days === 1 ? 'day' : 'days'} in stage
                       </div>
                       {movable && (
                         <div className="flex items-center gap-2">

@@ -2,7 +2,7 @@
 
 import type { JobStatus } from '@talentrix/shared-types';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, StatusBadge } from '@talentrix/ui';
-import { ExternalLink, Sparkles, Users } from 'lucide-react';
+import { ExternalLink, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import * as React from 'react';
@@ -43,7 +43,7 @@ export default function JobDetailPage() {
       <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{job.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
             <JobStatusBadge status={job.status} />
           </div>
           <p className="text-sm text-muted-foreground">
@@ -76,7 +76,7 @@ export default function JobDetailPage() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">About the job</CardTitle></CardHeader>
+        <CardHeader><CardTitle>About the job</CardTitle></CardHeader>
         <CardContent className="space-y-4 text-sm">
           <p className="whitespace-pre-line leading-relaxed">{job.description}</p>
           {job.requirements.length > 0 && (
@@ -91,10 +91,7 @@ export default function JobDetailPage() {
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-bold tracking-tight">Applicants, best match first</h2>
-        </div>
+        <h2 className="text-lg font-semibold">Applicants, best match first</h2>
         {can('ai:match_score') && !!list?.applicants.length && (
           <Button
             variant="outline" size="sm" disabled={busy}
@@ -110,7 +107,7 @@ export default function JobDetailPage() {
 
       {!list && <DataState error={listError} retry={() => void reload()} />}
       {list && !list.applicants.length && (
-        <EmptyState icon={<Users className="h-5 w-5" />} title="No applicants yet" description={job.status === 'OPEN' ? 'People can apply from the career page.' : 'Publish the job so people can apply.'} />
+        <EmptyState icon={<Users className="h-5 w-5" />} title="No applicants yet" description={job.status === 'OPEN' ? 'People can apply from the career page' : 'Publish the job so people can apply'} />
       )}
       <div className="space-y-4">
         {list?.applicants.map((a) => (
@@ -118,7 +115,7 @@ export default function JobDetailPage() {
             <CardHeader className="flex flex-col gap-3 space-y-0 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link href={`/candidates/${a.candidate.id}`} className="font-semibold text-primary hover:underline">{fullName(a.candidate)}</Link>
+                  <Link href={`/candidates/${a.candidate.id}`} className="font-medium hover:underline">{fullName(a.candidate)}</Link>
                   <MatchBadge score={a.matchScore} />
                   <StatusBadge status={a.status} />
                 </div>
@@ -138,17 +135,17 @@ export default function JobDetailPage() {
       {!!list?.similar.length && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Others in your database</CardTitle>
+            <CardTitle>Others in your database</CardTitle>
             <CardDescription>People who have not applied for this job, ordered by how closely their resume matches it</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
             {list.similar.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-4 py-3 text-sm">
                 <div className="min-w-0">
-                  <Link href={`/candidates/${c.id}`} className="font-medium text-primary hover:underline">{fullName(c)}</Link>
+                  <Link href={`/candidates/${c.id}`} className="font-medium hover:underline">{fullName(c)}</Link>
                   <p className="truncate text-xs text-muted-foreground">{c.currentTitle}</p>
                 </div>
-                <span className="shrink-0 font-mono text-xs text-muted-foreground">{Math.round(c.similarity * 100)}% similar</span>
+                <span className="shrink-0 tabular-nums text-xs text-muted-foreground">{Math.round(c.similarity * 100)}% similar</span>
               </div>
             ))}
           </CardContent>
@@ -174,7 +171,7 @@ export default function JobDetailPage() {
                 ].map(([name, value]) => (
                   <div key={name} className="rounded-lg border bg-card p-3">
                     <p className="text-xs text-muted-foreground">{name}</p>
-                    <p className="font-mono text-xl font-bold">{value}%</p>
+                    <p className="tabular-nums text-xl font-semibold">{value}%</p>
                   </div>
                 ))}
               </div>

@@ -23,7 +23,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         </div>
       )}
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h3 className="text-base font-medium">{title}</h3>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {action && <div>{action}</div>}

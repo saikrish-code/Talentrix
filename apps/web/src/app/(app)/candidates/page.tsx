@@ -21,7 +21,7 @@ export default function CandidatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader className="border-b pb-4" title="Candidate Directory" description="Everyone who has applied, with the details read from their resume." />
+      <PageHeader className="border-b pb-4" title="Candidates" description="Everyone who has applied, with the details read from their resume" />
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -34,7 +34,7 @@ export default function CandidatesPage() {
             className="border-0"
             keyField="id"
             data={data}
-            emptyMessage={term ? 'Nobody matches this search.' : 'No candidates yet.'}
+            emptyMessage={term ? 'Nobody matches this search' : 'No candidates yet'}
             columns={[
               {
                 key: 'name', header: 'Candidate',
@@ -42,7 +42,7 @@ export default function CandidatesPage() {
                   <div className="flex items-center gap-3">
                     <Avatar className="h-9 w-9"><AvatarFallback>{initials(fullName(c))}</AvatarFallback></Avatar>
                     <div>
-                      <Link href={`/candidates/${c.id}`} className="font-semibold text-primary hover:underline">{fullName(c)}</Link>
+                      <Link href={`/candidates/${c.id}`} className="font-medium hover:underline">{fullName(c)}</Link>
                       <p className="text-xs text-muted-foreground">{c.email}</p>
                     </div>
                   </div>
@@ -63,7 +63,7 @@ export default function CandidatesPage() {
                 key: 'skills', header: 'Skills',
                 cell: (c) => (
                   <div className="flex max-w-xs flex-wrap gap-1">
-                    {c.skills.slice(0, 4).map((s) => <Badge key={s} variant="secondary" className="px-1.5 py-0 text-[10px]">{s}</Badge>)}
+                    {c.skills.slice(0, 4).map((s) => <Badge key={s} variant="secondary" className="px-1.5">{s}</Badge>)}
                     {c.skills.length > 4 && <span className="text-xs text-muted-foreground">+{c.skills.length - 4}</span>}
                   </div>
                 ),

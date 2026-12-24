@@ -1,8 +1,8 @@
 'use client';
 
 import { ApplicationStatus } from '@talentrix/shared-types';
-import { Avatar, AvatarFallback, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, NativeSelect, StatusBadge } from '@talentrix/ui';
-import { AlertCircle, AlertTriangle, CheckCircle2, Clock, DollarSign, PauseCircle, Sparkles, ThumbsUp, Users, XCircle } from 'lucide-react';
+import { Avatar, AvatarFallback, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, NativeSelect, StatusBadge, WaitingDot } from '@talentrix/ui';
+import { AlertCircle, AlertTriangle, CheckCircle2, Clock, DollarSign, PauseCircle, ThumbsUp, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import * as React from 'react';
@@ -20,7 +20,7 @@ const DECISIONS: Array<{ value: Decision; text: string; icon: typeof ThumbsUp }>
   { value: 'REJECT', text: 'Reject', icon: XCircle },
 ];
 
-const heading = 'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
+const heading = 'text-sm font-medium';
 
 function Points({ title, items, good }: { title: string; items: string[]; good?: boolean }) {
   if (!items.length) return null;
@@ -31,7 +31,7 @@ function Points({ title, items, good }: { title: string; items: string[]; good?:
       <ul className="space-y-1.5 text-sm text-muted-foreground">
         {items.map((item, i) => (
           <li key={i} className="flex items-start gap-2">
-            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${good ? 'text-emerald-500' : 'text-amber-500'}`} /> {item}
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${good ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`} /> {item}
           </li>
         ))}
       </ul>
@@ -66,7 +66,7 @@ export default function CandidateProfilePage() {
           <Avatar className="h-14 w-14"><AvatarFallback className="text-lg">{initials(fullName(c))}</AvatarFallback></Avatar>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">{fullName(c)}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{fullName(c)}</h1>
               {application && <MatchBadge score={application.matchScore} />}
               {application && <StatusBadge status={application.status} />}
             </div>
@@ -109,21 +109,18 @@ export default function CandidateProfilePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
           {panel && (
-            <Card className="border-amber-500/50 bg-amber-500/5">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-amber-600" />
-                    <CardTitle className="text-base">Panel summary</CardTitle>
-                  </div>
-                  <Badge variant="warning">{label(panel.overallRecommendation)}</Badge>
+                  <CardTitle>Panel summary</CardTitle>
+                  <Badge variant="outline">{label(panel.overallRecommendation)}</Badge>
                 </div>
                 <CardDescription>From {panel.interviewers} {panel.interviewers === 1 ? 'scorecard' : 'scorecards'}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {panel.disagreements.length > 0 && (
                   <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
                     <p className="text-sm">The interviewers disagree. Talk it through before you decide.</p>
                   </div>
                 )}
@@ -136,12 +133,9 @@ export default function CandidateProfilePage() {
           )}
 
           {application && prescreen && (
-            <Card className="border-primary/40 bg-primary/5">
+            <Card>
               <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-base">First review for {application.job.title}</CardTitle>
-                </div>
+                <CardTitle>First review for {application.job.title}</CardTitle>
                 <CardDescription>A suggestion from the resume. A person makes the decision.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -150,11 +144,11 @@ export default function CandidateProfilePage() {
                     { name: 'Availability', value: prescreen.availability, icon: Clock },
                     { name: 'Salary expectation', value: prescreen.salaryExpectation, icon: DollarSign },
                   ].map(({ name, value, icon: Icon }) => (
-                    <div key={name} className="flex items-center gap-2 rounded-md border bg-background p-2.5">
-                      <Icon className="h-4 w-4 shrink-0 text-primary" />
+                    <div key={name} className="flex items-center gap-2 rounded-md border p-3">
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <div>
                         <p className="text-xs text-muted-foreground">{name}</p>
-                        <p className="font-semibold">{value ?? 'Not given'}</p>
+                        <p className="font-medium">{value ?? 'Not given'}</p>
                       </div>
                     </div>
                   ))}
@@ -168,9 +162,9 @@ export default function CandidateProfilePage() {
                   </div>
                 )}
                 <div className="space-y-2 border-t pt-4">
-                  <p className="text-sm font-semibold">
-                    Suggested: {label(prescreen.suggestion)}.{' '}
-                    {application.recruiterDecision ? `Decided: ${label(application.recruiterDecision)}.` : 'No decision yet.'}
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    {!application.recruiterDecision && <WaitingDot />}
+                    Suggested: {label(prescreen.suggestion)}. {application.recruiterDecision ? `Decided: ${label(application.recruiterDecision)}` : 'No decision yet'}
                   </p>
                   {can('applications:update') && (
                     <div className="flex flex-wrap gap-2">
@@ -193,7 +187,7 @@ export default function CandidateProfilePage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Profile from the resume</CardTitle>
+              <CardTitle>Profile from the resume</CardTitle>
               {c.totalExperienceYears !== null && <CardDescription>{c.totalExperienceYears} years of experience</CardDescription>}
             </CardHeader>
             <CardContent className="space-y-6">
@@ -209,9 +203,9 @@ export default function CandidateProfilePage() {
                 <div className="space-y-3">
                   <h3 className={heading}>Work experience</h3>
                   {c.parsedResume.experience.map((e, i) => (
-                    <div key={i} className="space-y-1 border-l-2 border-primary/30 pl-4">
-                      <p className="text-sm font-semibold">{[e.title, e.company].filter(Boolean).join(', ')}</p>
-                      {e.startDate && <p className="font-mono text-xs text-muted-foreground">{e.startDate} to {e.endDate ?? 'present'}</p>}
+                    <div key={i} className="space-y-1 border-l pl-4">
+                      <p className="text-sm font-medium">{[e.title, e.company].filter(Boolean).join(', ')}</p>
+                      {e.startDate && <p className="tabular-nums text-xs text-muted-foreground">{e.startDate} to {e.endDate ?? 'present'}</p>}
                       <p className="text-sm leading-relaxed text-muted-foreground">{e.description}</p>
                     </div>
                   ))}
@@ -237,14 +231,14 @@ export default function CandidateProfilePage() {
           {application && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Interviews and history</CardTitle>
+                <CardTitle>Interviews and history</CardTitle>
                 <CardDescription>Applied {date(application.createdAt)}{application.source ? ` through ${application.source}` : ''}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
                 {application.interviews.map((i) => (
                   <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
                     <div>
-                      <Link href={`/interviews/${i.id}`} className="font-medium text-primary hover:underline">{label(i.type)}, round {i.round}</Link>
+                      <Link href={`/interviews/${i.id}`} className="font-medium hover:underline">{label(i.type)}, round {i.round}</Link>
                       <p className="text-xs text-muted-foreground">{i.startAt ? dateTime(i.startAt) : 'Waiting for the candidate to pick a time'}</p>
                     </div>
                     <Badge variant="outline">{label(i.status)}</Badge>

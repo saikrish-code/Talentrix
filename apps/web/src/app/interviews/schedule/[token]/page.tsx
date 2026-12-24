@@ -41,7 +41,7 @@ export default function SelfSchedulePage() {
         {!offer && <div className="w-full"><DataState error={error} /></div>}
         {offer?.startAt && (
           <Card className="w-full space-y-4 p-6 text-center" role="status">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></div>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="h-6 w-6" /></div>
             <h1 className="text-xl font-semibold">Your interview is booked</h1>
             <p className="font-medium">{dateTime(offer.startAt)}</p>
             <p className="text-sm text-muted-foreground">
@@ -53,7 +53,7 @@ export default function SelfSchedulePage() {
         {offer && !offer.startAt && (
           <Card className="w-full">
             <CardHeader>
-              <CardTitle className="text-xl">Hello {offer.firstName}, pick a time</CardTitle>
+              <CardTitle className="text-xl">Pick a time, {offer.firstName}</CardTitle>
               <CardDescription>{label(offer.type)} interview for {offer.jobTitle} at {offer.company}, {offer.durationMinutes} minutes. Times are in your time zone.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -62,8 +62,8 @@ export default function SelfSchedulePage() {
                 {offer.slots.map((s) => (
                   <label key={s} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 focus-within:ring-2 focus-within:ring-ring ${slot === s ? 'border-primary bg-primary/5' : 'hover:border-primary/50'}`}>
                     <input type="radio" name="slot" value={s} checked={slot === s} onChange={() => setSlot(s)} className="sr-only" />
-                    <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
-                    <span className="text-sm font-semibold">{dateTime(s)}</span>
+                    <CalendarDays className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    <span className="text-sm font-medium">{dateTime(s)}</span>
                   </label>
                 ))}
                 {!offer.slots.length && <p className="text-sm text-muted-foreground">None of the offered times are free any more. Please reply to the person who sent you this link.</p>}

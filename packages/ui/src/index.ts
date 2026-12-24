@@ -70,6 +70,7 @@ export { toast } from './hooks/use-toast';
 
 // Talentrix-specific compound components
 export { StatusBadge } from './components/talentrix/status-badge';
+export { WaitingDot } from './components/talentrix/waiting-dot';
 export { RoleBadge } from './components/talentrix/role-badge';
 export { LoadingSpinner } from './components/talentrix/loading-spinner';
 export { EmptyState } from './components/talentrix/empty-state';

@@ -4,7 +4,7 @@ import type { Permission } from '@talentrix/shared-types';
 import {
   Avatar, AvatarFallback, Button, cn, CommandDialog, CommandEmpty, CommandGroup, CommandInput,
   CommandItem, CommandList, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuSeparator, DropdownMenuTrigger, Logo, RoleBadge,
+  DropdownMenuSeparator, DropdownMenuTrigger, Logo, WaitingDot,
 } from '@talentrix/ui';
 import {
   BarChart3, Bell, Briefcase, CalendarDays, ChevronLeft, ChevronRight, Globe, Kanban,
@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 import { useApi, useCan } from '@/lib/api';
-import { fullName, initials } from '@/lib/format';
+import { fullName, initials, label } from '@/lib/format';
 import type { CandidateRow, Dashboard, Job } from '@/lib/types';
 
 const NAV: Array<{ title: string; href: string; icon: typeof Users; needs?: Permission }> = [
@@ -26,7 +26,7 @@ const NAV: Array<{ title: string; href: string; icon: typeof Users; needs?: Perm
   { title: 'Interviews', href: '/interviews', icon: CalendarDays, needs: 'interviews:read' },
   { title: 'Emails', href: '/settings/templates', icon: Mail, needs: 'applications:update' },
   { title: 'Analytics', href: '/analytics', icon: BarChart3, needs: 'reports:read' },
-  { title: 'Career Portal', href: '/careers', icon: Globe },
+  { title: 'Career page', href: '/careers', icon: Globe },
   { title: 'Settings', href: '/settings', icon: Settings, needs: 'settings:read' },
 ];
 
@@ -121,22 +121,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
           {nav.map(({ title, href, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               aria-current={href === active ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 href === active
-                  ? 'bg-primary font-semibold text-primary-foreground'
+                  ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 collapsed && 'md:justify-center md:px-2'
               )}
               title={collapsed ? title : undefined}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className={cn('h-4 w-4 shrink-0', href === active && 'text-primary')} />
               <span className={cn(collapsed && 'md:sr-only')}>{title}</span>
             </Link>
           ))}
@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Avatar>
               <div className={cn('min-w-0', collapsed && 'md:hidden')}>
                 <p className="truncate text-sm font-medium">{user.name}</p>
-                <RoleBadge role={user.role} className="mt-0.5 px-1.5 py-0 text-[10px]" />
+                <p className="truncate text-xs text-muted-foreground">{label(user.role)}</p>
               </div>
             </div>
             <Button variant="ghost" size="sm" className={cn('h-8 w-8 p-0', collapsed && 'md:hidden')} onClick={logOut} aria-label="Log out">
@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-background px-4 sm:px-6">
           <Button variant="ghost" size="sm" className="h-9 w-9 p-0 md:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu />
           </Button>
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Search />
             <span className="truncate">Search</span>
-            <kbd className="ml-auto hidden h-5 items-center rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline-flex">
+            <kbd className="ml-auto hidden h-5 items-center rounded border bg-muted px-1.5 text-xs sm:inline-flex">
               Ctrl K
             </kbd>
           </Button>
@@ -230,7 +230,7 @@ function Notifications() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="relative h-9 w-9 rounded-full p-0" aria-label="Notifications">
           <Bell />
-          {items.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}
+          {items.length > 0 && <WaitingDot className="absolute right-1.5 top-1.5" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
@@ -241,7 +241,7 @@ function Notifications() {
             <Link href={item.href}>{item.text}</Link>
           </DropdownMenuItem>
         ))}
-        {!items.length && <p className="px-2 py-3 text-sm text-muted-foreground">Nothing needs your attention.</p>}
+        {!items.length && <p className="px-2 py-3 text-sm text-muted-foreground">Nothing needs your attention</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -260,7 +260,7 @@ function SearchDialog({ open, onOpenChange, nav }: { open: boolean; onOpenChange
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput placeholder="Search candidates, jobs and pages" />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        <CommandEmpty>No results</CommandEmpty>
         <CommandGroup heading="Pages">
           {nav.map((item) => (
             <CommandItem key={item.href} value={`page ${item.title}`} onSelect={() => go(item.href)}>{item.title}</CommandItem>

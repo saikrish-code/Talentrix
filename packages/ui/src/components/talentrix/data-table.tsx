@@ -21,18 +21,18 @@ export function DataTable<T>({
   data,
   keyField,
   className,
-  emptyMessage = 'No results found.',
+  emptyMessage = 'No results',
 }: DataTableProps<T>) {
   return (
     <div className={cn('overflow-x-auto rounded-md border', className)}>
       <table className="w-full caption-bottom text-sm">
         <thead className="[&_tr]:border-b">
-          <tr className="border-b transition-colors hover:bg-muted/50">
+          <tr className="border-b">
             {columns.map((col) => (
               <th
                 key={col.key}
                 className={cn(
-                  'h-12 px-4 text-left align-middle font-medium text-muted-foreground',
+                  'h-10 px-4 text-left align-middle font-medium text-muted-foreground',
                   col.className
                 )}
               >
@@ -55,7 +55,7 @@ export function DataTable<T>({
                 className="border-b transition-colors hover:bg-muted/50"
               >
                 {columns.map((col) => (
-                  <td key={col.key} className={cn('p-4 align-middle', col.className)}>
+                  <td key={col.key} className={cn('px-4 py-3 align-middle', col.className)}>
                     {col.cell ? col.cell(row) : String((row as Record<string, unknown>)[col.key] ?? '')}
                   </td>
                 ))}

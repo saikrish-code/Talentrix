@@ -20,11 +20,11 @@ export default function CareersPage() {
     <PublicPage action={<Button variant="outline" size="sm" asChild><Link href="/auth/login">Employee sign in</Link></Button>}>
       <section className="border-b bg-muted/30 py-12 sm:py-16">
         <div className="mx-auto max-w-4xl space-y-4 px-4 text-center sm:px-6">
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Find your next job</h1>
-          <p className="mx-auto max-w-2xl text-lg text-muted-foreground">See what is open, then apply with your resume in a few minutes.</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Find your next job</h1>
+          <p className="mx-auto max-w-2xl text-lg text-muted-foreground">See what is open, then apply with your resume in a few minutes</p>
           <div className="relative mx-auto max-w-xl pt-4">
             <Search className="absolute left-4 top-7 h-5 w-5 text-muted-foreground" />
-            <Input aria-label="Search open jobs" placeholder="Title, department or place" value={search} onChange={(e) => setSearch(e.target.value)} className="h-12 pl-12 text-base shadow-sm" />
+            <Input aria-label="Search open jobs" placeholder="Title, department or place" value={search} onChange={(e) => setSearch(e.target.value)} className="h-12 pl-12 text-base " />
           </div>
         </div>
       </section>
@@ -32,10 +32,10 @@ export default function CareersPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-12 sm:px-6">
         {jobs ? (
           <>
-            <h2 className="text-xl font-bold tracking-tight">Open positions ({jobs.length})</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Open positions ({jobs.length})</h2>
             <div className="space-y-4">
               {jobs.map((job) => (
-                <Card key={job.id} className="transition-colors hover:border-primary/50">
+                <Card key={job.id} className="transition-colors hover:border-foreground/25">
                   <CardHeader className="flex flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-2">
                       <h3 className="text-lg font-semibold leading-tight">
@@ -48,13 +48,13 @@ export default function CareersPage() {
                         {job.salaryRange && <span className="flex items-center gap-1"><Wallet className="h-3.5 w-3.5" /> {salary(job.salaryRange)}</span>}
                       </CardDescription>
                     </div>
-                    <Button size="sm" className="shrink-0 self-start sm:self-center" asChild>
+                    <Button variant="outline" size="sm" className="shrink-0 self-start sm:self-center" asChild>
                       <Link href={`/careers/${job.id}/apply`}>View and apply <ArrowRight /></Link>
                     </Button>
                   </CardHeader>
                 </Card>
               ))}
-              {!jobs.length && <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{term ? 'No open jobs match your search.' : 'There are no open jobs right now.'}</p>}
+              {!jobs.length && <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{term ? 'No open jobs match your search' : 'There are no open jobs right now'}</p>}
             </div>
           </>
         ) : (

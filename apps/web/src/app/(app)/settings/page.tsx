@@ -2,7 +2,6 @@
 
 import { UserRole } from '@talentrix/shared-types';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DataTable, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, NativeSelect, PageHeader, RoleBadge, Tabs, TabsContent, TabsList, TabsTrigger } from '@talentrix/ui';
-import { Palette, Shield, Sparkles, Trash2, Users } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import * as React from 'react';
 import { useSWRConfig } from 'swr';
@@ -22,7 +21,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader className="border-b pb-4" title="Settings" description="Scoring, team access, the decision log, candidate privacy and branding." />
+      <PageHeader className="border-b pb-4" title="Settings" description="Scoring, team access, the decision log, candidate privacy and branding" />
       <Tabs defaultValue="scoring" className="space-y-6">
         <TabsList className="max-w-4xl">
           <TabsTrigger value="scoring">Scoring and AI</TabsTrigger>
@@ -55,7 +54,7 @@ function Scoring({ settings, save, editable }: SectionProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><CardTitle className="text-xl">Scoring and AI</CardTitle></div>
+        <CardTitle>Scoring and AI</CardTitle>
         <CardDescription>How match scores are calculated</CardDescription>
       </CardHeader>
       <CardContent className="max-w-md space-y-6">
@@ -74,7 +73,7 @@ function Scoring({ settings, save, editable }: SectionProps) {
           <h3 className="text-sm font-semibold">Weights <span className={total === 100 ? 'text-muted-foreground' : 'text-destructive'}>(total {total}%)</span></h3>
           {([['skills', 'Skills'], ['experience', 'Experience'], ['seniority', 'Seniority']] as const).map(([key, name]) => (
             <div key={key} className="space-y-1.5">
-              <div className="flex justify-between text-sm"><label htmlFor={`w-${key}`}>{name}</label><span className="font-mono">{weights[key]}%</span></div>
+              <div className="flex justify-between text-sm"><label htmlFor={`w-${key}`}>{name}</label><span className="tabular-nums">{weights[key]}%</span></div>
               <input id={`w-${key}`} type="range" min={0} max={100} step={5} disabled={!editable} value={weights[key]} onChange={(e) => setWeights({ ...weights, [key]: Number(e.target.value) })} className="w-full accent-primary" />
             </div>
           ))}
@@ -95,14 +94,14 @@ function DecisionLog() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><CardTitle className="text-xl">Decision log</CardTitle></div>
+        <CardTitle>Decision log</CardTitle>
         <CardDescription>Who did what, including each time a recruiter accepted or overrode a suggestion. The latest 200 entries.</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         {data ? (
           <DataTable
             className="rounded-none border-x-0 border-b-0"
-            keyField="id" data={data} emptyMessage="Nothing recorded yet."
+            keyField="id" data={data} emptyMessage="Nothing recorded yet"
             columns={[
               { key: 'createdAt', header: 'Time', cell: (e) => <span className="text-xs">{dateTime(e.createdAt)}</span> },
               { key: 'actorName', header: 'Person' },
@@ -144,7 +143,7 @@ function Team() {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2"><Users className="h-5 w-5 text-primary" /><CardTitle className="text-xl">Team</CardTitle></div>
+          <CardTitle>Team</CardTitle>
           <CardDescription>People who can sign in, and what they can do</CardDescription>
         </div>
         {can('users:invite') && <Button size="sm" onClick={() => setAdding(true)}>Add person</Button>}
@@ -154,7 +153,7 @@ function Team() {
         {data?.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">{m.name}</p>
+              <p className="text-sm font-medium">{m.name}</p>
               <p className="truncate text-xs text-muted-foreground">{m.email}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -223,7 +222,7 @@ function Privacy() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2"><Trash2 className="h-5 w-5 text-destructive" /><CardTitle className="text-xl">Delete a candidate&apos;s data</CardTitle></div>
+        <CardTitle>Delete a candidate&apos;s data</CardTitle>
         <CardDescription>For deletion requests, such as those under GDPR. Removes the profile, resume, applications, interviews and scorecards, and takes the name out of the decision log.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -251,7 +250,7 @@ function Branding({ settings, save, editable }: SectionProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" /><CardTitle className="text-xl">Branding</CardTitle></div>
+        <CardTitle>Branding</CardTitle>
         <CardDescription>The company name candidates see, and the color your team sees</CardDescription>
       </CardHeader>
       <CardContent>
